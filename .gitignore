@@ -1,0 +1,11 @@
+node_modules/
+.next/
+.env
+.env.*
+!.env*.example
+*.secrets.txt
+.DS_Store
+.vercel/
+dist/
+build/
+trend-fashion*/.git/

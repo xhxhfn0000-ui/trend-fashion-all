@@ -1,0 +1,264 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String? // 화면에 보여줄 이름 (없으면 email)
+  loginId      String?  @unique // 로그인 아이디
+  passwordHash String? // 되돌릴 수 없게 바꾼 비밀번호
+  role         String   @default("user") // admin, user
+  blocked      Boolean  @default(false)
+  geminiKey    String? // 암호화한 API 키
+  youtubeKey   String?
+  wornStyle    String? // 저장한 세트로 정리한 "내가 입는 스타일" JSON
+  createdAt    DateTime @default(now())
+
+  purchaseItems PurchaseItem[]
+  savedBrands   SavedBrand[]
+  savedCoordis  SavedCoordi[]
+  inspirations  Inspiration[]
+  savedOutfits  SavedOutfit[]
+  reactions     Reaction[]
+  recommendRuns RecommendRun[]
+  tasteMutes    TasteMute[]
+  sessions      Session[]
+}
+
+// 사용자가 평소 즐겨 보는 유튜브 채널 / 인스타 계정 등 "좋아하는 스타일"의 출처.
+// 영상 제목·설명이나 올린 스크린샷을 AI가 읽고 요약한 결과를 저장해서 추천에 함께 쓴다.
+model Inspiration {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id])
+  kind      String // youtube, instagram, outfit(직접 올린 코디)
+  name      String // 채널명, 인스타 계정명, 코디 제목
+  sourceUrl String? // 유튜브 채널 주소
+  summary   String // AI가 요약한 이 출처의 스타일
+  keywords  String // 콤마 구분 스타일 키워드
+  note      String? // (outfit) 사용자가 직접 적은 설명
+  items     String? // (outfit) 코디를 이루는 옷 목록 JSON
+  photos    String? // (outfit) 저장한 사진 파일 목록 JSON
+  favorite  Boolean   @default(false) // 정말 좋아한다고 강조한 코디
+  disliked  Boolean   @default(false) // 싫어하는 코디 (추천에서 피한다)
+  videos    String? // (youtube) 마지막으로 확인한 최근 영상 목록 JSON
+  checkedAt DateTime? // (youtube) 새 영상을 마지막으로 확인한 시각
+  coreNo    Int? // 내가 입는 코디 세트의 번호 (CORE:01, 02, …)
+  cover     String? // 자동으로 그린 CORE 표지 파일 이름 (storage/covers/<id>/)
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+// 구매내역 스크린샷에서 OCR로 뽑아낸 아이템 한 줄
+model PurchaseItem {
+  id            String    @id @default(cuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id])
+  brandName     String
+  productName   String
+  category      String? // 상의/하의/아우터/신발/액세서리 등
+  color         String?
+  price         Int?
+  source        String // AI가 스크린샷에서 알아낸 쇼핑몰 (무신사는 musinsa)
+  rawText       String? // OCR 원문 (디버깅/재처리용)
+  screenshotUrl String?
+  photo         String? // 캡처에서 잘라낸 옷 사진 파일 이름 (storage/purchases/<id>/)
+  productUrl    String? // 사용자가 붙여넣은 상품 주소
+  linkPhoto     String? // 상품 주소에서 가져온 대표 사진 파일 이름
+  note          String? // 사용자가 이 옷에 쓴 글 (추천에 반영)
+  inWardrobe    Boolean   @default(false) // 사용자가 내 옷장에 넣은 옷인지
+  alias         String? // 사용자가 직접 붙인 이름 (상품명은 검색과 중복 확인에 쓰므로 그대로 둔다)
+  slot          String? // 사용자가 직접 옮긴 옷장 칸 (없으면 종류로 짐작)
+  purchasedAt   DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@index([userId])
+  @@index([brandName])
+}
+
+// 브랜드 정보 — 저장된 브랜드는 주기적으로 자동 갱신 대상이 됨
+model Brand {
+  id           String    @id @default(cuid())
+  name         String    @unique
+  styleTags    String // 콤마로 구분된 스타일 태그: "minimal,street"
+  description  String?
+  logoUrl      String?
+  websiteUrl   String?
+  lastSyncedAt DateTime?
+  note         String? // 제품을 마지막으로 모은 결과
+
+  savedBy  SavedBrand[]
+  products BrandProduct[]
+
+  @@index([name])
+}
+
+// 유튜브/구글 검색으로 수집한 시즌 트렌드 코디 1건
+model TrendCoordi {
+  id            String   @id @default(cuid())
+  season        String // spring, summer, fall, winter
+  year          Int
+  title         String
+  description   String?
+  sourceType    String // youtube, google
+  sourceUrl     String
+  thumbnailUrl  String?
+  styleTags     String // 콤마 구분 스타일 태그
+  categoryTags  String? // 콤마 구분 카테고리 태그
+  brandMentions String? // 콤마 구분, 영상/글에서 언급된 브랜드명
+  fetchedAt     DateTime @default(now())
+
+  savedBy SavedCoordi[]
+
+  @@index([season, year])
+}
+
+// 브랜드 공식 홈페이지에서 읽은 제품
+model BrandProduct {
+  id        String   @id @default(cuid())
+  brandId   String
+  brand     Brand    @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  name      String
+  category  String // 아우터, 상의, 하의, 신발, 가방, 액세서리
+  price     Int?
+  url       String
+  fetchedAt DateTime @default(now())
+
+  @@unique([brandId, url])
+}
+
+model SavedBrand {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  brandId   String
+  brand     Brand    @relation(fields: [brandId], references: [id])
+  comment   String? // 이 브랜드에서 어떤 것을 추천받고 싶은지 사용자가 쓴 글
+  createdAt DateTime @default(now())
+
+  @@unique([userId, brandId])
+}
+
+model SavedCoordi {
+  id        String      @id @default(cuid())
+  userId    String
+  user      User        @relation(fields: [userId], references: [id])
+  coordiId  String
+  coordi    TrendCoordi @relation(fields: [coordiId], references: [id])
+  createdAt DateTime    @default(now())
+
+  @@unique([userId, coordiId])
+}
+
+// 추천받은 코디 중 사용자가 저장 마크를 누른 것. 추천은 매번 달라지므로 그때의 내용을 그대로 보관한다.
+model SavedOutfit {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  season    String
+  data      String // 코디 내용 JSON (OutfitView)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+// 유튜브 패션 영상 설명란에서 모은 실제 판매 제품 (새 제품·브랜드 추천에 사용)
+model CatalogVideo {
+  id           String   @id // 유튜브 영상 ID
+  title        String
+  channelTitle String
+  publishedAt  DateTime
+  gender       String // men, women
+  season       String
+  fetchedAt    DateTime @default(now())
+
+  products CatalogProduct[]
+
+  @@index([gender, season])
+}
+
+model CatalogProduct {
+  id       String       @id @default(cuid())
+  videoId  String
+  video    CatalogVideo @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  brand    String
+  name     String
+  category String // 아우터, 상의, 하의, 신발, 가방, 액세서리
+  price    Int? // 설명란에 적힌 가격 (할인이 끝났을 수 있음)
+  url      String
+
+  @@unique([videoId, url])
+}
+
+// 제품을 마지막으로 모은 시각 (key: 성별-계절)
+model CatalogSync {
+  key      String   @id
+  syncedAt DateTime
+}
+
+// 추천받은 코디·제품에 대한 반응. 쌓일수록 추천이 취향에 맞춰진다. (저장은 SavedOutfit을 그대로 쓴다)
+model Reaction {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  kind      String // outfit, product
+  targetKey String // 같은 코디·제품을 알아보는 값
+  action    String // like, dislike, bought, worn, open
+  day       String   @default("") // (worn) 입은 날 YYYY-MM-DD. 하루에 한 번만 센다
+  reasons   String   @default("") // (dislike) 싫은 이유, 콤마 구분
+  data      String // 그때의 이름과 특징(색·핏·분위기·브랜드·가격대) JSON
+  runId     String? // 어느 추천에서 나온 것인지
+  createdAt DateTime @default(now())
+
+  @@unique([userId, kind, targetKey, action, day])
+}
+
+// 추천을 받은 기록 (좋아요 비율이 나아지는지 보려고)
+model RecommendRun {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  outfits   Int // 보여준 코디 수
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+// 사용자가 MY TASTE에서 지운 취향. 지운 시각까지의 반응은 이 취향에 세지 않는다.
+model TasteMute {
+  userId  String
+  user    User     @relation(fields: [userId], references: [id])
+  trait   String // "color:브라운"
+  mutedAt DateTime
+
+  @@id([userId, trait])
+}
+
+// 로그인 상태. 쿠키에 든 값은 해시로만 저장한다.
+model Session {
+  tokenHash String   @id
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+// 가입할 때 한 번 쓰는 초대 코드
+model Invite {
+  id        String    @id @default(cuid())
+  code      String    @unique
+  memo      String    @default("") // 누구에게 줬는지
+  expiresAt DateTime
+  usedAt    DateTime?
+  usedById  String?
+  createdAt DateTime  @default(now())
+}

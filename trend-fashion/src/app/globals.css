@@ -1,0 +1,36 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-noto);
+  --font-logo: var(--font-cormorant);
+}
+
+body {
+  background: #fff;
+  color: #000;
+  font-family: var(--font-noto), sans-serif;
+}
+
+/* 개별 화면의 스타일이 이길 수 있게 기본 층에 둔다. */
+@layer base {
+  /* 파일 고르기 버튼을 화면 느낌에 맞춘다. */
+  input[type="file"]::file-selector-button {
+    margin-right: 12px;
+    border: 1px solid #000;
+    background: #fff;
+    padding: 6px 14px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+
+  button,
+  summary,
+  select {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid #000;
+    outline-offset: 2px;
+  }
+}
