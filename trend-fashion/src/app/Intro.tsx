@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { type CSSProperties, useEffect, useRef, useState } from "react"
 
 // 로그인 화면 앞의 첫 페이지. 동그란 버튼을 오른쪽으로 밀면 로그인 화면이 나온다.
 const KNOB = 48 // 동그란 버튼 크기(px)
@@ -26,6 +26,28 @@ const WORDS: [string, string][] = [
 // 처음 시안 그림의 글씨와 같은 크기·자리·폭이 되도록 잰 값(cqw = 그림 너비의 1%)
 // Anton 폰트를 가로로 좁혀 원래 글씨처럼 길쭉하게 만든다(윗줄이 조금 더 좁다)
 const SQUEEZE = [0.775, 0.804]
+
+// 글씨 속 무늬: 사진마다 배경에 맞춘다(글꼴·크기는 같고 글자 안쪽만 다르다)
+const grain = (freq: number, rgb: string, a: number, b: number) =>
+  `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='${freq}' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 ${rgb}  0 0 0 0 ${rgb}  0 0 0 0 ${rgb}  0 0 0 ${a} ${b}'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")`
+const FILL: CSSProperties[] = [
+  // 1. 콘크리트 벽: 크림색 위에 잔 구멍 같은 점과 옅은 얼룩
+  { backgroundImage: `${grain(0.85, "0.4", 3.4, -2.1)}, ${grain(0.06, "0.55", 1.2, -0.62)}`, backgroundColor: "#ece4d6" },
+  // 2. 헤링본 코트: 따뜻한 크림색에 아주 잔 V자 짜임
+  {
+    backgroundImage:
+      "linear-gradient(135deg, rgba(110,80,55,.1) 25%, transparent 25%), linear-gradient(225deg, rgba(110,80,55,.1) 25%, transparent 25%), linear-gradient(315deg, rgba(110,80,55,.1) 25%, transparent 25%), linear-gradient(45deg, rgba(110,80,55,.1) 25%, transparent 25%)",
+    backgroundSize: "8px 8px",
+    backgroundPosition: "-4px 0, -4px 0, 0 0, 0 0",
+    backgroundColor: "#ecdcc6",
+  },
+  // 3. 스튜디오 조명: 왼쪽 위에서 빛이 들어오는 크림색 위에 잔 망점
+  {
+    backgroundImage: "radial-gradient(rgba(60,52,44,.16) 0.8px, transparent 1.2px), linear-gradient(160deg, #f7f1e7 10%, #d9cfbf 90%)",
+    backgroundSize: "5px 5px, 100% 100%",
+  },
+]
+const clip: CSSProperties = { WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" }
 
 const clamp = (v: number) => Math.min(1, Math.max(0, v))
 const smooth = (a: number, b: number, v: number) => {
@@ -163,7 +185,7 @@ export default function Intro() {
                   words.current[i * 2] = el
                 }}
                 className="absolute whitespace-nowrap text-[#ece4d6] will-change-transform"
-                style={{ left: "4.9cqw", top: "46.06cqw", fontSize: "18.9cqw", lineHeight: 1, transformOrigin: "left", transform: `scaleX(${SQUEEZE[0]})`, opacity: i === 0 ? 1 : 0, fontFamily: "var(--font-anton), sans-serif" }}
+                style={{ left: "4.9cqw", top: "46.06cqw", fontSize: "18.9cqw", lineHeight: 1, transformOrigin: "left", transform: `scaleX(${SQUEEZE[0]})`, opacity: i === 0 ? 1 : 0, fontFamily: "var(--font-anton), sans-serif", ...FILL[i], ...clip }}
               >
                 {WORDS[i][0]}
               </div>
@@ -172,7 +194,7 @@ export default function Intro() {
                   words.current[i * 2 + 1] = el
                 }}
                 className="absolute whitespace-nowrap text-[#ece4d6] will-change-transform"
-                style={{ right: "10.85cqw", top: "78.25cqw", fontSize: "23.97cqw", lineHeight: 1, transformOrigin: "right", transform: `scaleX(${SQUEEZE[1]})`, opacity: i === 0 ? 1 : 0, fontFamily: "var(--font-anton), sans-serif" }}
+                style={{ right: "10.85cqw", top: "78.25cqw", fontSize: "23.97cqw", lineHeight: 1, transformOrigin: "right", transform: `scaleX(${SQUEEZE[1]})`, opacity: i === 0 ? 1 : 0, fontFamily: "var(--font-anton), sans-serif", ...FILL[i], ...clip }}
               >
                 {WORDS[i][1]}
               </div>
