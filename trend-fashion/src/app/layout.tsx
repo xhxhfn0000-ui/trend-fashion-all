@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Cormorant_Garamond, Noto_Sans_KR } from "next/font/google";
+import { Anton, Cormorant_Garamond, Noto_Sans_KR } from "next/font/google";
 import { AccountProvider, KeyNotice } from "./Account";
 import Nav from "./Nav";
 import "./globals.css";
@@ -16,6 +16,13 @@ const cormorant = Cormorant_Garamond({
   weight: "600",
 });
 
+// 시작 화면의 큰 글씨(MIX IT, OWN IT 등)
+const anton = Anton({
+  variable: "--font-anton",
+  subsets: ["latin"],
+  weight: "400",
+});
+
 export const metadata: Metadata = {
   title: "Trend Fashion",
   description: "내 코디 룩북과 추천",
@@ -23,7 +30,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ko" className={`${noto.variable} ${cormorant.variable} antialiased`}>
+    <html lang="ko" className={`${noto.variable} ${cormorant.variable} ${anton.variable} antialiased`}>
       <body className="min-h-dvh">
         <AccountProvider>
           <Nav />
