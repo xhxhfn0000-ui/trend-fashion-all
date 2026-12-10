@@ -1,17 +1,16 @@
 import { randomInt } from 'node:crypto'
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
-import path from 'node:path'
+import { deleteFile, deleteFolder, getFile, putFile } from '@/lib/fileStore'
 import { prisma } from '@/lib/prisma'
 import { drawCover, tintOf } from '@/lib/coverArt'
 import { loadWardrobe } from '@/lib/wardrobe'
 import { fullName, type OutfitSet } from '@/lib/wardrobeTypes'
 
 // 파일 이름과 폴더 이름(id)은 항상 DB에서 나온 값만 쓴다. (요청 값을 그대로 경로에 쓰지 않는다)
-const ROOT = path.join(process.env.STORAGE_DIR ?? path.join(process.cwd(), 'storage'), 'covers')
+const ROOT = 'covers'
 const ORDER = ['아우터', '상의', '원피스', '하의', '신발']
 
-export const readCover = (id: string, file: string) => readFile(path.join(ROOT, id, file))
-export const deleteCovers = (id: string) => rm(path.join(ROOT, id), { recursive: true, force: true })
+export const readCover = (id: string, file: string) => getFile(`${ROOT}/${id}/${file}`)
+export const deleteCovers = (id: string) => deleteFolder(`${ROOT}/${id}`)
 
 // 겉옷부터 차례로 보고, 처음으로 색을 알 수 있는 옷의 색을 쓴다.
 async function setTint(set: OutfitSet, userId: string) {
@@ -32,11 +31,10 @@ async function makeCover(set: OutfitSet, userId: string): Promise<void> {
   const before = await prisma.inspiration.findUnique({ where: { id: set.id }, select: { cover: true } })
   if (!before) return // 그리는 사이 삭제됨
   const file = `${Date.now()}.jpg`
-  await mkdir(path.join(ROOT, set.id), { recursive: true })
-  await writeFile(path.join(ROOT, set.id, file), image)
+  await putFile(`${ROOT}/${set.id}/${file}`, image, 'image/jpeg')
   const { count } = await prisma.inspiration.updateMany({ where: { id: set.id }, data: { cover: file } })
   if (count === 0) await deleteCovers(set.id)
-  else if (before.cover) await rm(path.join(ROOT, set.id, before.cover), { force: true })
+  else if (before.cover) await deleteFile(`${ROOT}/${set.id}/${before.cover}`)
 }
 
 const globalState = globalThis as unknown as { coverJobs?: Map<string, Promise<boolean>> }

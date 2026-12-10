@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, type ReactNode } from "react"
+import { BrandSaveButton } from "./BrandSave"
 import ClothPhoto from "./ClothPhoto"
 import { OutfitReactions, ProductReactions, WornButton, useOpened } from "./Reactions"
 import { isKream, isListLink, kreamLink, searchLink, searchQuery } from "@/lib/productLink"
@@ -98,7 +99,7 @@ export default function OutfitCard({
       <div className="mt-8 flex flex-col">
         {outfit.items.length > 0 && (
           <Row label="MY ITEMS" ko="내 옷" count={outfit.items.length}>
-            <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-5">
+            <ul className="grid grid-cols-3 gap-3 sm:gap-4 xl:grid-cols-5">
               {outfit.items.map((c) => (
                 <ClothCard key={c.key} cloth={c} />
               ))}
@@ -182,7 +183,7 @@ export function NeedProducts({ need, hideTitle = false }: { need: NeedView; hide
             </p>
           )}
           {g.products.length > 0 ? (
-            <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <ul className="flex snap-x gap-3 overflow-x-auto pb-2 sm:grid sm:grid-cols-2 sm:overflow-visible sm:pb-0 xl:grid-cols-3">
               {g.products.map((p) => (
                 <ProductCard key={p.id} product={p} need={need} />
               ))}
@@ -221,9 +222,12 @@ function ProductCard({ product: p, need }: { product: ProductPick; need: NeedVie
   const idea = p.id.startsWith("kream:") // AI가 떠올린 크림 후보
   const kream = p.kream || isKream(p.url) // 크림 제품은 검색도 크림에서 한다
   return (
-    <li className="flex flex-col bg-neutral-100 p-5">
+    <li className="flex w-[78%] shrink-0 snap-start flex-col bg-neutral-100 p-5 sm:w-auto">
       <div className="flex items-start justify-between gap-2">
-        <span className="text-lg font-semibold leading-tight">{p.brand}</span>
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="text-lg font-semibold leading-tight">{p.brand}</span>
+          <BrandSaveButton brand={p.brand} />
+        </div>
         {p.newBrand && (
           <span className="shrink-0 bg-black px-1.5 py-0.5 text-[10px] tracking-wide text-white">NEW BRAND</span>
         )}
@@ -248,16 +252,6 @@ function ProductCard({ product: p, need }: { product: ProductPick; need: NeedVie
         >
           {idea ? "크림에서 찾기" : isListLink(p.url) ? "브랜드·모음 보기" : "상품 보기"}
         </a>
-        {!idea && (
-          <a
-            href={kream ? kreamLink(searchQuery(p.brand, p.name)) : searchLink(searchQuery(p.brand, p.name)).url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="border border-black bg-white py-2 text-center text-xs hover:bg-neutral-200"
-          >
-            {kream ? "크림에서 상품명으로 찾기" : "상품명으로 찾기"}
-          </a>
-        )}
         {idea && (
           <p className="text-[11px] leading-snug text-neutral-500">
             AI가 떠올린 후보예요. 실제 상품과 시세는 크림에서 확인해 주세요.
@@ -269,7 +263,17 @@ function ProductCard({ product: p, need }: { product: ProductPick; need: NeedVie
           </p>
         )}
         <ProductReactions product={p} need={need} />
-        <div className="flex justify-between gap-3 text-[11px] text-neutral-500">
+        <div className="flex flex-wrap justify-between gap-x-3 gap-y-1 text-[11px] text-neutral-500">
+          {!idea && (
+            <a
+              href={kream ? kreamLink(searchQuery(p.brand, p.name)) : searchLink(searchQuery(p.brand, p.name)).url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full border-b border-neutral-300 pb-1.5 text-black hover:border-black pointer-coarse:py-2"
+            >
+              {kream ? "크림에서 상품명으로 찾기" : "상품명으로 찾기"} →
+            </a>
+          )}
           <a href={kream ? kreamLink(p.brand) : p.brandUrl} target="_blank" rel="noopener noreferrer" className="shrink-0 hover:text-black">
             이 브랜드 더 보기
           </a>

@@ -1,4 +1,4 @@
-import { geminiGenerateJson } from '@/lib/gemini'
+import { GeminiError, ShownError, geminiGenerateJson } from '@/lib/gemini'
 import { seasonLabel as labelOf } from '@/lib/outfitView'
 import type { BannedOutfit } from '@/lib/taste'
 import { COLORS, FITS, STYLES, findColors, findFits } from '@/lib/tasteTypes'
@@ -57,6 +57,76 @@ const list = (v: unknown): Record<string, unknown>[] =>
 const ADD_CATEGORIES = ['아우터', '상의', '하의', '신발', '가방', '액세서리']
 const FIT_CATEGORIES = ['아우터', '상의', '하의'] // 핏을 따지는 종류
 const ACC_CATEGORIES = ['액세서리', '가방']
+
+// AI 답의 모양. 정해 주면 깨진 JSON이 덜 온다.
+const TEXT = { type: 'STRING' }
+const TEXTS = { type: 'ARRAY', items: TEXT }
+const NUMBERS = { type: 'ARRAY', items: { type: 'INTEGER' } }
+const objects = (properties: Record<string, object>, required = Object.keys(properties)) => ({
+  type: 'ARRAY',
+  items: { type: 'OBJECT', properties, required },
+})
+const ITEM = { category: TEXT, item: TEXT, search: TEXT, color: TEXT, fit: { type: 'STRING', nullable: true } }
+const ITEM_REQUIRED = ['category', 'item', 'search']
+const SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    summary: TEXT,
+    keywords: TEXTS,
+    outfits: objects(
+      {
+        title: TEXT,
+        items: NUMBERS,
+        add: objects(ITEM, ITEM_REQUIRED),
+        acc: objects(ITEM, ITEM_REQUIRED),
+        tip: TEXT,
+        styles: TEXTS,
+        try: { type: 'BOOLEAN' },
+      },
+      ['title', 'items', 'add', 'acc', 'tip', 'styles']
+    ),
+    gaps: objects({ ...ITEM, reason: TEXT, pairsWith: NUMBERS }, [...ITEM_REQUIRED, 'reason', 'pairsWith']),
+    queries: TEXTS,
+  },
+  required: ['summary', 'keywords', 'outfits', 'gaps', 'queries'],
+}
+
+const ASK_TIMEOUT_MS = 40_000 // 모델 하나를 기다리는 시간
+const RETRY_BEFORE_MS = 60_000 // 처음 답이 이보다 늦게 왔으면 다시 묻지 않는다. (화면 요청은 300초까지)
+const RETRY_MODELS = 2
+
+// 읽을 수 없는 답이면 null
+function parseStyle(text: string | undefined): Record<string, unknown> | null {
+  try {
+    const value = JSON.parse(text?.match(/\{[\s\S]*\}/)?.[0] ?? '') as Record<string, unknown> | null
+    if (Array.isArray(value?.outfits)) return value
+    console.error('취향 분석 답에 코디 목록이 없어요.')
+  } catch (error) {
+    console.error('취향 분석 답을 읽지 못했어요:', (error as Error).message)
+  }
+  return null
+}
+
+// AI에게 묻고 답을 읽는다. 답이 깨졌으면 한 번 더 묻는다.
+async function askStyle(prompt: string): Promise<Record<string, unknown>> {
+  const ask = async (maxModels?: number) => {
+    const options = { timeoutMs: ASK_TIMEOUT_MS, maxModels }
+    try {
+      return await geminiGenerateJson([{ text: prompt }], { ...options, schema: SCHEMA })
+    } catch (error) {
+      if (!(error instanceof GeminiError && error.status === 400)) throw error
+      // 답의 모양 지정을 받지 않으면 지정 없이 묻는다.
+      console.warn('답의 모양을 지정한 요청이 거절돼 지정 없이 다시 물어요.')
+      return geminiGenerateJson([{ text: prompt }], options)
+    }
+  }
+  const started = Date.now()
+  const first = parseStyle(await ask())
+  if (first) return first
+  const second = Date.now() - started < RETRY_BEFORE_MS ? parseStyle(await ask(RETRY_MODELS)) : null
+  if (second) return second
+  throw new ShownError('추천 결과를 읽지 못했어요. 다시 눌러 주세요.')
+}
 
 function toAdd(v: Record<string, unknown>): AddItem[] {
   const item = str(v.item)
@@ -398,10 +468,7 @@ export async function analyzeStyle(
     '- summary, tip, reason 문장에는 번호를 쓰지 말고 옷 이름으로 부르세요.\n' +
     '- 모든 문장은 한국어로, 간결하게 쓰세요.'
 
-  const text = await geminiGenerateJson([{ text: prompt }], { timeoutMs: 40_000 })
-  if (!text) throw new Error('취향 분석 결과가 비어 있어요.')
-
-  const parsed = JSON.parse(text.match(/\{[\s\S]*\}/)?.[0] ?? '{}')
+  const parsed = await askStyle(prompt)
 
   // 이미 가진 것은 뺀다.
   const newItems = (v: unknown) =>
@@ -454,7 +521,7 @@ export async function analyzeStyle(
     queries: strings(parsed.queries).slice(0, 3),
   }
   if (!analysis.summary && analysis.outfits.length === 0) {
-    throw new Error('취향 분석 결과를 읽지 못했어요. 다시 시도해 주세요.')
+    throw new ShownError('추천 결과를 읽지 못했어요. 다시 눌러 주세요.')
   }
   return analysis
 }

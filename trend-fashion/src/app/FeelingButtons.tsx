@@ -16,11 +16,11 @@ export default function FeelingButtons({ value, onChange }: { value: Feeling; on
           key={f.key}
           onClick={() => onChange(f.key)}
           aria-pressed={value === f.key}
-          className={`pb-0.5 text-xs ${
-            value === f.key ? "border-b border-black font-semibold" : "text-neutral-400 hover:text-black"
+          className={`text-xs pointer-coarse:min-h-10 pointer-coarse:min-w-10 ${
+            value === f.key ? "font-semibold" : "text-neutral-500 hover:text-black"
           }`}
         >
-          {f.label}
+          <span className={`pb-0.5 ${value === f.key ? "border-b border-black" : ""}`}>{f.label}</span>
         </button>
       ))}
     </div>

@@ -1,4 +1,4 @@
-import { UNKNOWN_SOURCE, sourceLabel } from '@/lib/sources'
+import { RECOMMEND_SOURCE, UNKNOWN_SOURCE, sourceLabel } from '@/lib/sources'
 
 // 화면에 보여줄 상품 링크. exact: 사용자가 붙여넣은 정확한 주소인지 (아니면 검색 결과)
 export type ProductLink = { url: string; label: string; exact: boolean }
@@ -28,7 +28,8 @@ export function searchLink(query: string, source?: string): ProductLink {
   if (source && store) {
     return { url: store + encodeURIComponent(query), label: `${sourceLabel(source)}에서 검색`, exact: false }
   }
-  const prefix = source && source !== UNKNOWN_SOURCE ? `${sourceLabel(source)} ` : ''
+  // 쇼핑몰 이름이 아닌 값은 검색어에 넣지 않는다.
+  const prefix = source && source !== UNKNOWN_SOURCE && source !== RECOMMEND_SOURCE ? `${sourceLabel(source)} ` : ''
   return { url: NAVER + encodeURIComponent(prefix + query), label: '네이버에서 검색', exact: false }
 }
 

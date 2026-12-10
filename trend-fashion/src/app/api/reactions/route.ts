@@ -1,5 +1,8 @@
 import { type NextRequest } from 'next/server'
+import { type SessionUser } from '@/lib/account'
 import { prisma } from '@/lib/prisma'
+import { addBought, removeBought, type BoughtProduct } from '@/lib/boughtCloset'
+import { toSlot } from '@/lib/wardrobeTypes'
 import { cleanOutfit } from '@/lib/outfitView'
 import { coreData, loadClosetMap, outfitData, productTraits, type ReactionData } from '@/lib/taste'
 import {
@@ -8,6 +11,7 @@ import {
   FITS,
   MAX_DISLIKE_NOTE,
   coreKey,
+  findColors,
   outfitKey,
   productKey,
   toReasons,
@@ -29,9 +33,8 @@ function noteOf(data: string): string {
 const bad = (error: string, status = 400) => Response.json({ error }, { status })
 
 // 버튼 상태
-async function handleGET(request: NextRequest) {
-  const userId = request.nextUrl.searchParams.get('userId')
-  if (!userId) return bad('userId is required')
+async function handleGET(request: NextRequest, user: SessionUser) {
+  const userId = user.id
   const rows = await prisma.reaction.findMany({
     where: { userId, action: { not: 'open' } },
     select: { kind: true, targetKey: true, action: true, day: true, reasons: true, data: true },
@@ -54,19 +57,17 @@ async function handleGET(request: NextRequest) {
 }
 
 // 반응을 켜거나(on) 끈다. outfit·product·setId 중 하나를 보낸다.
-async function handlePOST(request: NextRequest) {
+async function handlePOST(request: NextRequest, user: SessionUser) {
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null
-  const userId = text(body?.userId)
+  const userId = user.id
   const action = ACTIONS.find((a) => a === body?.action)
-  if (!body || !userId || !action) return bad('userId, action are required')
-  if (!(await prisma.user.findUnique({ where: { id: userId }, select: { id: true } }))) {
-    return bad('존재하지 않는 userId예요.', 404)
-  }
+  if (!body || !action) return bad('action is required')
 
   let kind: 'outfit' | 'product'
   let targetKey: string
   let makeData: () => Promise<ReactionData | null>
   let runId = text(body.runId, 60) || null
+  let bought: BoughtProduct | null = null // 상품 반응이면 옷장에 넣을 때 쓸 값
   const outfit = cleanOutfit(body.outfit)
   if (outfit) {
     kind = 'outfit'
@@ -85,6 +86,15 @@ async function handlePOST(request: NextRequest) {
     if (!product.brand || !product.name) return bad('어떤 제품인지 알 수 없어요.')
     kind = 'product'
     targetKey = productKey(product)
+    bought = {
+      brand: product.brand,
+      name: product.name,
+      price: product.price === null ? null : Math.min(Math.max(Math.round(product.price), 0), 100_000_000),
+      // 상품명에 색이 있으면 그 색을 쓴다. (color는 추천이 찾던 색이라 상품과 다를 수 있다)
+      color: findColors(product.name)[0] ?? product.color,
+      category: toSlot(p.category),
+      url: text(p.url, 2001),
+    }
     makeData = async () => ({ label: `${product.brand} ${product.name}`, traits: productTraits(product) })
   } else if (text(body.setId)) {
     const setId = text(body.setId)
@@ -104,9 +114,20 @@ async function handlePOST(request: NextRequest) {
 
   const day = action === 'worn' ? today() : ''
   const target = { userId, kind, targetKey }
+  // "샀어요"는 내 옷장에도 반영한다. 실패해도 반응은 남기고 화면에 알린다.
+  const closet = async (change: (product: BoughtProduct) => Promise<'added' | 'existing' | 'removed' | null>) => {
+    if (action !== 'bought' || !bought) return null
+    try {
+      return await change(bought)
+    } catch (error) {
+      console.error('옷장 반영 실패', (error as Error).message)
+      return 'failed' as const
+    }
+  }
   if (body.on === false) {
     await prisma.reaction.deleteMany({ where: { ...target, action, day } })
-    return Response.json({ ok: true })
+    const result = await closet(async (product) => ((await removeBought(userId, product)) ? 'removed' : null))
+    return Response.json({ ok: true, closet: result })
   }
 
   const made = await makeData()
@@ -123,14 +144,14 @@ async function handlePOST(request: NextRequest) {
     create: { ...target, action, day, reasons, data, runId },
     update: action === 'dislike' ? { reasons, data } : {},
   })
-  return Response.json({ ok: true })
+  return Response.json({ ok: true, closet: await closet((product) => addBought(userId, product)) })
 }
 
 // MY TASTE에서 반응 하나를 지운다.
-async function handleDELETE(request: NextRequest) {
+async function handleDELETE(request: NextRequest, user: SessionUser) {
   const id = request.nextUrl.searchParams.get('id')
-  const userId = request.nextUrl.searchParams.get('userId')
-  if (!id || !userId) return bad('id, userId are required')
+  const userId = user.id
+  if (!id) return bad('id is required')
   await prisma.reaction.deleteMany({ where: { id, userId } })
   return Response.json({ ok: true })
 }

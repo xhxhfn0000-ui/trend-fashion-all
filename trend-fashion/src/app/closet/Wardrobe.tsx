@@ -1,11 +1,11 @@
 "use client"
 
-import Link from "next/link"
 import { useCallback, useEffect, useState } from "react"
 import ClothPhoto from "../ClothPhoto"
 import EditableName from "../EditableName"
 import FeelingButtons, { type Feeling } from "../FeelingButtons"
-import { requestCrops } from "../autoPhotos"
+import { requestCovers, requestCrops } from "../autoPhotos"
+import CoreSection from "./CoreSection"
 import { MAX_NOTE_LENGTH } from "@/lib/outfitTypes"
 import {
   MAX_SET_ITEMS,
@@ -33,6 +33,15 @@ const SLOT_EN: Record<WardrobeSlot, string> = {
 // 빈 칸이어도 보여줄 기본 종류
 const ALWAYS: WardrobeSlot[] = ["아우터", "상의", "하의", "신발", "모자", "가방", "액세서리"]
 
+// 옷 사진 크기: 한 줄에 몇 벌을 놓을지로 정한다. '보통'은 쇼핑몰 목록과 비슷한 크기.
+const SIZES = [
+  { key: "small", label: "작게", grid: "grid-cols-3 gap-x-2 gap-y-6 sm:grid-cols-5 lg:grid-cols-6 2xl:grid-cols-8" },
+  { key: "medium", label: "보통", grid: "grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6" },
+  { key: "large", label: "크게", grid: "grid-cols-1 gap-x-4 gap-y-8 sm:grid-cols-2 xl:grid-cols-3 xl:gap-x-8 2xl:grid-cols-4" },
+] as const
+type Size = (typeof SIZES)[number]["key"]
+const SIZE_KEY = "closet:photoSize" // 이 브라우저에서 고른 크기
+
 const errorText = async (res: Response) => {
   const data = await res.json().catch(() => ({}))
   return (data.error as string | undefined) ?? "처리하지 못했어요. 다시 시도해 주세요."
@@ -47,6 +56,26 @@ export default function Wardrobe({ userId }: { userId: string }) {
   const [feeling, setFeeling] = useState<Feeling>("like")
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null)
+  const [size, setSize] = useState<Size>("medium")
+
+  useEffect(() => {
+    try {
+      const saved = SIZES.find((s) => s.key === localStorage.getItem(SIZE_KEY))
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (saved) setSize(saved.key)
+    } catch {
+      // 저장 공간을 쓸 수 없으면 보통 크기로 보여준다.
+    }
+  }, [])
+
+  function changeSize(next: Size) {
+    setSize(next)
+    try {
+      localStorage.setItem(SIZE_KEY, next)
+    } catch {
+      // 저장할 수 없으면 이번 화면에서만 바꾼다.
+    }
+  }
 
   const load = useCallback(async () => {
     if (!userId) return
@@ -62,12 +91,14 @@ export default function Wardrobe({ userId }: { userId: string }) {
   useEffect(() => {
     if (!userId) return
     let ignore = false
-    // 옷장을 먼저 보여주고, 아직 다듬지 않은 캡처가 있으면 옷 부분만 잘라서 바꾼다.
+    // 옷장을 먼저 보여주고, 다듬지 않은 캡처는 옷 부분만 자르고 표지가 없는 CORE는 표지를 만든다.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     load()
-    requestCrops(userId).then((changed) => {
-      if (!ignore && changed) load()
-    })
+    for (const job of [requestCovers(userId), requestCrops(userId)]) {
+      job.then((changed) => {
+        if (!ignore && changed) load()
+      })
+    }
     return () => {
       ignore = true
     }
@@ -91,7 +122,8 @@ export default function Wardrobe({ userId }: { userId: string }) {
 
   async function run(
     request: () => Promise<Response>,
-    done: (body: { set?: { name: string; coreNo: number } }) => string | null
+    done: (body: { set?: { name: string; coreNo: number } }) => string | null,
+    showCore = false // 끝나면 맨 위의 CORE 칸으로 옮겨 간다
   ) {
     setBusy(true)
     setMessage(null)
@@ -101,6 +133,13 @@ export default function Wardrobe({ userId }: { userId: string }) {
       const text = done(await res.json())
       if (text) setMessage({ text, error: false })
       await load()
+      if (showCore) {
+        requestAnimationFrame(() => document.getElementById("core")?.scrollIntoView({ behavior: "smooth", block: "start" }))
+        // 새 CORE의 표지를 만들고, 되면 다시 읽는다.
+        requestCovers(userId).then((changed) => {
+          if (changed) load()
+        })
+      }
     } catch (err) {
       setMessage({ text: (err as Error).message, error: true })
     } finally {
@@ -127,7 +166,8 @@ export default function Wardrobe({ userId }: { userId: string }) {
         setNote("")
         setFeeling("like")
         return body.set ? `${coreLabel(body.set.coreNo)} “${body.set.name}”을 저장했어요.` : null
-      }
+      },
+      true
     )
 
   const move = (key: string, slot: string) =>
@@ -151,21 +191,32 @@ export default function Wardrobe({ userId }: { userId: string }) {
     await load()
   }
 
+  // 옷장에서만 뺀다. 구매내역·코디 기록과 사진은 남아서 다시 넣을 수 있다.
+  async function remove(cloth: WardrobeCloth) {
+    setMessage(null)
+    const res = await fetch("/api/wardrobe", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId, key: cloth.key, owned: false }),
+    })
+    if (!res.ok) throw new Error(await errorText(res))
+    setPicked((prev) => prev.filter((p) => p !== cloth.key))
+    await load()
+    setMessage({ text: `“${cloth.name}”을(를) 옷장에서 뺐어요.`, error: false })
+  }
+
   return (
     <div className="flex flex-col gap-8">
-      <p className="max-w-xl text-xs leading-relaxed text-neutral-500">
-        옷을 눌러 고르면 아래에서 {coreLabel(nextNo)}로 저장할 수 있어요. 겹쳐 입는 옷은 여러 벌 고를 수 있어요. (최대{" "}
-        {MAX_SET_ITEMS}벌) 옷은{" "}
-        REFERENCE의{" "}
-        <Link href="/inspirations?tab=purchase" className="border-b border-neutral-400">
-          PURCHASE
-        </Link>
-        나{" "}
-        <Link href="/inspirations?tab=outfit" className="border-b border-neutral-400">
-          LOOK
-        </Link>
-        에서 내 옷장에 넣기로 추가해요.
-      </p>
+      {mine && (clothes.length > 0 || mine.sets.length > 0) && <CoreSection userId={userId} sets={mine.sets} onChanged={load} />}
+      {message && !message.error && (
+        <p role="status" className="border-y border-black py-2.5 text-sm">
+          {message.text}
+        </p>
+      )}
+
+      <h2 className="border-t border-neutral-200 pt-6 text-sm font-semibold tracking-wide">
+        CLOTHES
+      </h2>
 
       {mine && (
         <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs" role="group" aria-label="종류">
@@ -177,21 +228,43 @@ export default function Wardrobe({ userId }: { userId: string }) {
                 onClick={() => setFilter(s)}
                 aria-pressed={filter === s}
                 title={s ?? "전체"}
-                className={`pb-0.5 tracking-wide ${
-                  filter === s ? "border-b border-black" : count === 0 ? "text-neutral-300" : "text-neutral-500 hover:text-black"
+                className={`tracking-wide pointer-coarse:min-h-10 pointer-coarse:min-w-10 ${
+                  filter === s ? "text-black" : count === 0 ? "text-neutral-500" : "text-neutral-700 hover:text-black"
                 }`}
               >
-                {s ? SLOT_EN[s] : "ALL"}({count})
+                <span className={`pb-0.5 ${filter === s ? "border-b border-black" : ""}`}>
+                  {s ? SLOT_EN[s] : "ALL"}({count})
+                </span>
               </button>
             )
           })}
         </div>
       )}
 
-      {mine && shown.length === 0 && (
-        <p className="py-10 text-sm text-neutral-400">{filter ? `${filter}가 아직 없어요.` : "옷장이 비어 있어요."}</p>
+      {shown.length > 0 && (
+        <div className="-my-3 flex items-center justify-end gap-2 text-xs" role="group" aria-label="사진 크기">
+          <span className="text-neutral-500">사진 크기</span>
+          <div className="flex">
+            {SIZES.map((s) => (
+              <button
+                key={s.key}
+                onClick={() => changeSize(s.key)}
+                aria-pressed={size === s.key}
+                className={`-ml-px border px-3 py-1.5 pointer-coarse:min-h-10 ${
+                  size === s.key ? "relative border-black bg-black text-white" : "border-neutral-300 hover:text-black"
+                }`}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
+        </div>
       )}
-      <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 xl:grid-cols-4 xl:gap-x-8">
+
+      {mine && shown.length === 0 && (
+        <p className="py-10 text-sm text-neutral-500">{filter ? `${filter}가 아직 없어요.` : "옷장이 비어 있어요."}</p>
+      )}
+      <ul className={`grid ${SIZES.find((s) => s.key === size)!.grid}`}>
         {shown.map((c) => (
           <ClothCard
             key={c.key}
@@ -201,6 +274,8 @@ export default function Wardrobe({ userId }: { userId: string }) {
             onToggle={() => toggle(c.key)}
             onMove={(to) => move(c.key, to)}
             onRename={(name) => rename(c.key, name)}
+            coreCount={(mine?.sets ?? []).filter((s) => s.items.some((i) => i.key === c.key)).length}
+            onRemove={() => remove(c)}
           />
         ))}
       </ul>
@@ -211,16 +286,7 @@ export default function Wardrobe({ userId }: { userId: string }) {
         </p>
       )}
 
-      {message && (
-        <p className={`text-sm ${message.error ? "text-red-600" : ""}`}>
-          {message.text}{" "}
-          {!message.error && (
-            <Link href="/" className="border-b border-black">
-              CORE 보기
-            </Link>
-          )}
-        </p>
-      )}
+      {message?.error && <p className="text-sm text-red-600">{message.text}</p>}
 
       {pickedClothes.length > 0 && (
         <div className="sticky bottom-0 -mx-5 flex flex-col gap-3 border-t border-black bg-white px-5 py-5 lg:mx-0 lg:px-0">
@@ -264,6 +330,8 @@ function ClothCard({
   onToggle,
   onMove,
   onRename,
+  coreCount,
+  onRemove,
 }: {
   cloth: WardrobeCloth
   picked: boolean
@@ -271,7 +339,25 @@ function ClothCard({
   onToggle: () => void
   onMove: (slot: string) => void
   onRename: (name: string) => Promise<void>
+  coreCount: number // 이 옷이 들어 있는 CORE 수
+  onRemove: () => Promise<void>
 }) {
+  const [confirming, setConfirming] = useState(false)
+  const [removing, setRemoving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const from = cloth.key.startsWith("p:") ? "PURCHASE" : "LOOK" // 다시 넣을 수 있는 곳
+
+  async function confirm() {
+    setRemoving(true)
+    setError(null)
+    try {
+      await onRemove()
+    } catch (err) {
+      setError((err as Error).message)
+      setRemoving(false)
+    }
+  }
+
   return (
     <li className="flex flex-col gap-2">
       <button
@@ -287,19 +373,60 @@ function ClothCard({
         )}
       </button>
       <div className="flex flex-col gap-0.5 text-xs">
-        {cloth.brand && <span className="text-neutral-400">{cloth.brand}</span>}
+        {cloth.brand && <span className="text-neutral-500">{cloth.brand}</span>}
         <EditableName name={cloth.name} original={cloth.original} className="line-clamp-2" onSave={onRename} />
-        <select
-          value={cloth.slot}
-          onChange={(e) => onMove(e.target.value)}
-          disabled={disabled}
-          aria-label={`${cloth.name} 종류 바꾸기`}
-          className="mt-0.5 self-start bg-white text-[11px] text-neutral-400"
-        >
-          {WARDROBE_SLOTS.map((s) => (
-            <option key={s}>{s}</option>
-          ))}
-        </select>
+        <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <select
+            value={cloth.slot}
+            onChange={(e) => onMove(e.target.value)}
+            disabled={disabled || removing}
+            aria-label={`${cloth.name} 종류 바꾸기`}
+            className="border border-neutral-300 bg-white px-2 py-1 text-[11px] text-neutral-600 pointer-coarse:min-h-10"
+          >
+            {WARDROBE_SLOTS.map((s) => (
+              <option key={s}>{s}</option>
+            ))}
+          </select>
+          {!confirming && (
+            <button
+              onClick={() => setConfirming(true)}
+              disabled={disabled}
+              aria-label={`${cloth.name} 옷장에서 빼기`}
+              className="text-[11px] text-neutral-500 hover:text-red-600 disabled:opacity-50 pointer-coarse:min-h-10"
+            >
+              옷장에서 빼기
+            </button>
+          )}
+        </div>
+        {confirming && (
+          <div role="group" aria-label={`${cloth.name} 빼기 확인`} className="mt-1 flex flex-col gap-2 bg-neutral-100 p-3">
+            <p className="font-semibold">옷장에서 뺄까요?</p>
+            <p className="text-[11px] leading-relaxed text-neutral-600">
+              {from}에서 다시 넣을 수 있어요.
+              {coreCount > 0 && ` 이 옷이 든 CORE ${coreCount}개에는 ‘지금은 없음’으로 표시돼요.`}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <button
+                onClick={confirm}
+                disabled={disabled || removing}
+                className="grow bg-black px-3 py-1.5 text-white hover:bg-neutral-700 disabled:opacity-50 pointer-coarse:min-h-10"
+              >
+                {removing ? "빼는 중..." : "빼기"}
+              </button>
+              <button
+                onClick={() => {
+                  setConfirming(false)
+                  setError(null)
+                }}
+                disabled={removing}
+                className="grow border border-neutral-400 bg-white px-3 py-1.5 hover:border-black pointer-coarse:min-h-10"
+              >
+                취소
+              </button>
+            </div>
+            {error && <p className="text-[11px] text-red-600">{error}</p>}
+          </div>
+        )}
       </div>
     </li>
   )

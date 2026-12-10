@@ -6,28 +6,25 @@ import { GeminiError } from '@/lib/gemini'
 import { deletePhotos } from '@/lib/photoStorage'
 import { withUser } from '@/lib/withUser'
 
-async function handleGET(request: NextRequest) {
-  const userId = request.nextUrl.searchParams.get('userId')
-  if (!userId) return Response.json({ error: 'userId is required' }, { status: 400 })
+// AI나 다른 사이트를 부르는 일이 오래 걸릴 수 있다. (Vercel 무료 요금제 최대 300초)
+export const maxDuration = 300
 
+async function handleGET(request: NextRequest, user: SessionUser) {
   const inspirations = await prisma.inspiration.findMany({
-    where: { userId },
+    where: { userId: user.id },
     orderBy: { createdAt: 'desc' },
   })
   return Response.json({ inspirations })
 }
 
 // 유튜브 채널 등록: 채널 주소/@핸들/채널명 → 최근 영상 분석 → 저장
-async function handlePOST(request: NextRequest) {
+async function handlePOST(request: NextRequest, user: SessionUser) {
   const body = await request.json().catch(() => ({}))
-  const userId = body.userId as string | undefined
+  const userId = user.id
   const input = body.input as string | undefined
-  if (!userId || !input?.trim()) {
-    return Response.json({ error: 'userId와 채널 정보를 입력해 주세요.' }, { status: 400 })
+  if (!input?.trim()) {
+    return Response.json({ error: '채널 정보를 입력해 주세요.' }, { status: 400 })
   }
-
-  const user = await prisma.user.findUnique({ where: { id: userId } })
-  if (!user) return Response.json({ error: '존재하지 않는 userId예요.' }, { status: 404 })
 
   try {
     const channel = await fetchYoutubeChannel(input)

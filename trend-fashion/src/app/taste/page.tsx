@@ -69,7 +69,7 @@ export default function TastePage() {
     <div className="flex flex-col gap-12">
       <div className="flex items-baseline justify-between gap-4">
         <h1 className="text-xs">
-          MY TASTE <span className="ml-2 text-neutral-400">앱이 아는 내 취향</span>
+          MY TASTE <span className="ml-2 text-neutral-500">앱이 아는 내 취향</span>
         </h1>
         <UserSelect users={users} value={userId} onChange={setUserId} />
       </div>
@@ -105,7 +105,7 @@ export default function TastePage() {
                   <span className="ml-3 text-sm font-normal text-neutral-500">{title}</span>
                 </h2>
                 {list.length === 0 ? (
-                  <p className="py-4 text-sm text-neutral-400">아직 없어요.</p>
+                  <p className="py-4 text-sm text-neutral-500">아직 없어요.</p>
                 ) : (
                   TRAIT_TYPES.map((type) => (
                     <TraitRow
@@ -129,7 +129,7 @@ export default function TastePage() {
                 {view.muted.map((m) => (
                   <li key={`${m.type}:${m.value}`} className="flex items-center gap-2 border border-neutral-300 px-3 py-1.5 text-xs">
                     <span className="text-neutral-500">{typeLabel(m.type)}</span> {m.value}
-                    <button onClick={() => mute(m.type, m.value, false)} disabled={busy} className="border-b border-black disabled:opacity-50">
+                    <button onClick={() => mute(m.type, m.value, false)} disabled={busy} className="border-b border-black disabled:opacity-50 pointer-coarse:py-2">
                       되돌리기
                     </button>
                   </li>
@@ -143,7 +143,7 @@ export default function TastePage() {
               HIT RATE<span className="ml-3 text-sm font-normal text-neutral-500">좋아요 비율</span>
             </h2>
             {view.rates.length === 0 ? (
-              <p className="text-sm text-neutral-400">추천을 받고 코디에 반응하면 10번마다 좋아요 비율을 보여드려요.</p>
+              <p className="text-sm text-neutral-500">추천을 받고 코디에 반응하면 10번마다 좋아요 비율을 보여드려요.</p>
             ) : (
               <>
                 <ul className="flex flex-col gap-3">
@@ -182,7 +182,7 @@ export default function TastePage() {
               <ul className="flex flex-col">
                 {view.recent.map((r, n) => (
                   <li key={r.id || `save-${n}`} className="grid grid-cols-[4.5rem_1fr_auto] items-baseline gap-4 border-t border-neutral-200 py-2.5 text-sm">
-                    <span className={r.action === "dislike" ? "text-red-600" : ""}>{ACTION_LABEL[r.action] ?? r.action}</span>
+                    <span className={r.action === "dislike" ? "text-neutral-500" : ""}>{ACTION_LABEL[r.action] ?? r.action}</span>
                     <span>
                       {r.label}
                       <span className="ml-2 text-xs text-neutral-500">
@@ -196,12 +196,12 @@ export default function TastePage() {
                         onClick={() => removeReaction(r.id)}
                         disabled={busy}
                         aria-label={`${r.label} ${ACTION_LABEL[r.action] ?? ""} 지우기`}
-                        className="text-xs text-neutral-400 hover:text-red-600 disabled:opacity-50"
+                        className="text-xs text-neutral-500 hover:text-red-600 disabled:opacity-50 pointer-coarse:min-h-10 pointer-coarse:min-w-10"
                       >
                         지우기
                       </button>
                     ) : (
-                      <Link href="/saved" className="text-xs text-neutral-400 hover:text-black">
+                      <Link href="/saved" className="text-xs text-neutral-500 hover:text-black">
                         SAVED
                       </Link>
                     )}
@@ -247,7 +247,7 @@ function TraitRow({
               onClick={() => onRemove(t)}
               disabled={disabled}
               aria-label={`${label} ${t.value} 지우기`}
-              className="text-neutral-400 hover:text-red-600 disabled:opacity-50"
+              className="text-neutral-500 hover:text-red-600 disabled:opacity-50 pointer-coarse:-my-1.5 pointer-coarse:-mr-3 pointer-coarse:min-h-10 pointer-coarse:min-w-10"
             >
               ×
             </button>

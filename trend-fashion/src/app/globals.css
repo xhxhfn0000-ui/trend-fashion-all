@@ -11,6 +11,15 @@ body {
   font-family: var(--font-noto), sans-serif;
 }
 
+/* 글자가 16px보다 작으면 아이폰은 입력칸을 누를 때 화면을 확대한다. 화면별 글자 크기보다 우선한다. */
+@media (max-width: 767px), (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"]),
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
+
 /* 개별 화면의 스타일이 이길 수 있게 기본 층에 둔다. */
 @layer base {
   /* 파일 고르기 버튼을 화면 느낌에 맞춘다. */

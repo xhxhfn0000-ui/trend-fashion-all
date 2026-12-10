@@ -4,6 +4,9 @@ import { prisma } from '@/lib/prisma'
 import { makeMissingCovers, readCover, remakeCover } from '@/lib/coreCovers'
 import { withUser } from '@/lib/withUser'
 
+// AI나 다른 사이트를 부르는 일이 오래 걸릴 수 있다. (Vercel 무료 요금제 최대 300초)
+export const maxDuration = 300
+
 // CORE 표지 그림. (주소의 v는 표지가 바뀌었을 때 새로 받게 하는 용도)
 async function handleGET(request: NextRequest, user: SessionUser) {
   const id = request.nextUrl.searchParams.get('id')
@@ -24,10 +27,9 @@ async function handleGET(request: NextRequest, user: SessionUser) {
 }
 
 // id가 있으면 그 CORE의 표지를 다른 그림으로 바꾸고, 없으면 표지가 없는 CORE의 표지를 모두 만든다.
-async function handlePOST(request: NextRequest) {
+async function handlePOST(request: NextRequest, user: SessionUser) {
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null
-  const userId = body?.userId
-  if (typeof userId !== 'string') return Response.json({ error: 'userId is required' }, { status: 400 })
+  const userId = user.id
   if (typeof body?.id === 'string') {
     const done = await remakeCover(userId, body.id)
     return done ? Response.json({ changed: true }) : Response.json({ error: '없는 CORE예요.' }, { status: 404 })

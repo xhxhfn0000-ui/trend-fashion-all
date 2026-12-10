@@ -12,30 +12,6 @@
         "3100"
       ],
       "port": 3100
-    },
-    {
-      "name": "basic-3190",
-      "runtimeExecutable": "node",
-      "runtimeArgs": [
-        "C:/Users/User/AppData/Local/Temp/claude/ea03ea044f41ef28/6a3ba9af-9575-4bdd-833a-4448d5e9b032/scratchpad/start-basic.mjs"
-      ],
-      "port": 3190
-    },
-    {
-      "name": "new-user-3196",
-      "runtimeExecutable": "node",
-      "runtimeArgs": [
-        "C:/Users/User/AppData/Local/Temp/claude/ea03ea044f41ef28/81e3645f-eb8d-4276-8bf8-1aebd7379a82/scratchpad/start-new-user.mjs"
-      ],
-      "port": 3196
-    },
-    {
-      "name": "live-local",
-      "runtimeExecutable": "node",
-      "runtimeArgs": [
-        "D:/trend-fashion-live/.local/start.mjs"
-      ],
-      "port": 3200
     }
   ]
 }

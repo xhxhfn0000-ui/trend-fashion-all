@@ -124,7 +124,7 @@ export default function PurchaseList({
             <button
               onClick={() => setInWardrobe(outside.map((i) => i.id), true)}
               disabled={busyIds.length > 0}
-              className="border border-black px-3 py-1 text-black hover:bg-black hover:text-white disabled:opacity-50"
+              className="border border-black px-3 py-1 text-black hover:bg-black hover:text-white disabled:opacity-50 pointer-coarse:min-h-10 pointer-coarse:min-w-10"
             >
               안 넣은 옷 {outside.length}벌 모두 넣기
             </button>
@@ -145,7 +145,7 @@ export default function PurchaseList({
                   className="size-20 shrink-0 bg-neutral-50 object-contain"
                 />
               ) : (
-                <div className="flex size-20 shrink-0 items-center justify-center bg-neutral-100 text-xs text-neutral-400">
+                <div className="flex size-20 shrink-0 items-center justify-center bg-neutral-100 text-xs text-neutral-500">
                   사진 없음
                 </div>
               )}
@@ -161,7 +161,7 @@ export default function PurchaseList({
                     onClick={() => setInWardrobe([item.id], !item.inWardrobe)}
                     disabled={busyIds.length > 0}
                     aria-label={`${item.productName} ${item.inWardrobe ? "내 옷장에서 빼기" : "내 옷장에 넣기"}`}
-                    className={`shrink-0 border px-3 py-1 text-xs disabled:opacity-50 ${
+                    className={`shrink-0 border px-3 py-1 text-xs disabled:opacity-50 pointer-coarse:min-h-10 pointer-coarse:min-w-10 ${
                       item.inWardrobe
                         ? "border-neutral-300 text-neutral-500 hover:border-red-600 hover:text-red-600"
                         : "border-black bg-black text-white hover:bg-neutral-700"
@@ -233,15 +233,15 @@ function LinkEditor({ item, userId, onSaved }: { item: Purchase; userId: string;
 
   return (
     <div className="flex flex-col gap-2 text-xs">
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
         <a href={item.link.url} target="_blank" rel="noopener noreferrer" className="border-b border-black">
           {item.link.label} ↗
         </a>
-        <button onClick={() => setOpen(!open)} disabled={busy} className="text-neutral-500 hover:text-black">
+        <button onClick={() => setOpen(!open)} disabled={busy} className="text-neutral-500 hover:text-black pointer-coarse:min-h-10 pointer-coarse:min-w-10">
           {open ? "닫기" : item.productUrl ? "주소 바꾸기" : "상품 주소 넣기"}
         </button>
         {item.productUrl && (
-          <button onClick={() => save("")} disabled={busy} className="text-neutral-500 hover:text-red-600">
+          <button onClick={() => save("")} disabled={busy} className="text-neutral-500 hover:text-red-600 pointer-coarse:min-h-10 pointer-coarse:min-w-10">
             주소 지우기
           </button>
         )}

@@ -1,11 +1,9 @@
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
-import path from 'node:path'
+import { deleteFile, deleteFolder, getFile, putFile } from '@/lib/fileStore'
 import sharp, { type Sharp } from 'sharp'
 
-// 구매한 옷 사진. 개인 사진이라 public이 아닌 storage 폴더에 두고 API로만 보여준다.
+// 구매한 옷 사진. 개인 사진이라 공개하지 않고 API로만 보여준다. (저장 위치는 fileStore)
 // id와 파일 이름은 항상 DB에서 나온 값만 넘긴다. (요청 값을 그대로 경로에 쓰지 않는다)
-// STORAGE_DIR로 저장 위치를 바꿀 수 있다. (시험할 때 실제 사진과 섞이지 않게)
-const ROOT = path.join(process.env.STORAGE_DIR ?? path.join(process.cwd(), 'storage'), 'purchases')
+const ROOT = 'purchases'
 const MAX_SIDE = 600
 
 // 이미지 안의 위치 [위, 왼쪽, 아래, 오른쪽]. 이미지 크기와 상관없이 0~1000으로 나타낸다.
@@ -51,18 +49,16 @@ export async function normalizePhoto(image: Buffer): Promise<Buffer | null> {
 }
 
 export async function savePurchasePhoto(id: string, kind: 'crop' | 'link', data: Buffer): Promise<string> {
-  const dir = path.join(ROOT, id)
-  await mkdir(dir, { recursive: true })
   const file = `${kind}-${Date.now()}.jpg` // 바뀔 때마다 이름을 바꿔 브라우저가 옛 사진을 쓰지 않게
-  await writeFile(path.join(dir, file), data)
+  await putFile(`${ROOT}/${id}/${file}`, data, 'image/jpeg')
   return file
 }
 
-export const readPurchasePhoto = (id: string, file: string) => readFile(path.join(ROOT, id, file))
+export const readPurchasePhoto = (id: string, file: string) => getFile(`${ROOT}/${id}/${file}`)
 
 // 옷을 삭제할 때 그 옷의 사진 폴더를 통째로 지운다.
-export const deletePurchasePhotos = (id: string) => rm(path.join(ROOT, id), { recursive: true, force: true })
+export const deletePurchasePhotos = (id: string) => deleteFolder(`${ROOT}/${id}`)
 
 export async function deletePurchasePhoto(id: string, file: string | null) {
-  if (file) await rm(path.join(ROOT, id, file), { force: true })
+  if (file) await deleteFile(`${ROOT}/${id}/${file}`)
 }

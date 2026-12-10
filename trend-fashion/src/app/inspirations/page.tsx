@@ -13,6 +13,7 @@ import UserSelect from "../UserSelect"
 import { useUsers } from "../useUsers"
 import { requestCrops } from "../autoPhotos"
 import { parseList, type OutfitItem } from "@/lib/outfitTypes"
+import { shrinkImages } from "../shrinkImages"
 
 type Tab = "outfit" | "youtube" | "instagram" | "brand" | "purchase"
 
@@ -43,7 +44,7 @@ const MAX_IG_PHOTOS = 6
 const SUBMIT =
   "w-full bg-black py-3.5 text-xs font-medium tracking-wide text-white hover:bg-neutral-700 disabled:bg-neutral-200 disabled:text-neutral-400"
 const INPUT =
-  "w-full border-b border-neutral-300 py-2 text-sm outline-none placeholder:text-neutral-400 focus:border-black"
+  "w-full border-b border-neutral-300 py-2 text-sm outline-none placeholder:text-neutral-500 focus:border-black"
 
 export default function ReferencePage() {
   const { users, userId, setUserId } = useUsers()
@@ -70,7 +71,7 @@ export default function ReferencePage() {
     if (!userId) return
     const res = await fetch(`/api/inspirations?userId=${userId}`)
     const data = await res.json()
-    // 옷장에서 만든 세트는 CORE 화면에서 보여준다.
+    // 옷장에서 만든 세트는 CLOSET 화면 맨 위의 CORE에서 보여준다.
     const list = (data.inspirations ?? []).filter((i: Inspiration) => {
       const items = parseList<OutfitItem>(i.items)
       return items.length === 0 || !items.every((x) => x.clothKey)
@@ -116,6 +117,15 @@ export default function ReferencePage() {
     if (found) setTab(found.key)
   }, [])
 
+  // 좁은 화면에서 고른 탭이 가려지지 않게 탭 줄만 옆으로 옮긴다. (개수가 붙으면 너비가 달라진다)
+  useEffect(() => {
+    const button = document.getElementById(`tab-${tab}`)
+    const row = button?.parentElement
+    if (!button || !row) return
+    const offset = button.getBoundingClientRect().left - row.getBoundingClientRect().left
+    row.scrollLeft += offset - (row.clientWidth - button.offsetWidth) / 2
+  }, [tab, loaded, brandCount, purchaseCount])
+
   // 요청을 보내고, 실패하면 안내를, 성공하면 목록을 새로 보여준다.
   async function send(url: string, init: RequestInit) {
     setMessage(null)
@@ -151,7 +161,7 @@ export default function ReferencePage() {
       const form = new FormData()
       form.append("userId", userId)
       form.append("name", igName)
-      igFiles.forEach((f) => form.append("images", f))
+      ;(await shrinkImages(igFiles)).forEach((f) => form.append("images", f))
       await send("/api/inspirations/instagram", { method: "POST", body: form })
       setIgName("")
       setIgFiles([])
@@ -207,22 +217,29 @@ export default function ReferencePage() {
     <div className="flex flex-col gap-10">
       <div className="flex items-baseline justify-between gap-4">
         <h1 className="text-xs">
-          REFERENCE <span className="ml-2 text-neutral-400">코디·유튜브·인스타·브랜드·구매내역</span>
+          REFERENCE <span className="ml-2 text-neutral-500">코디·유튜브·인스타·브랜드·구매내역</span>
         </h1>
         <UserSelect users={users} value={userId} onChange={setUserId} />
       </div>
 
-      <div className="flex flex-wrap gap-x-8 gap-y-2 text-lg md:text-2xl" role="group" aria-label="종류">
+      <div
+        className="-mx-5 flex gap-x-7 overflow-x-auto whitespace-nowrap px-5 py-1 text-lg [scrollbar-width:none] md:mx-0 md:flex-wrap md:gap-x-8 md:gap-y-2 md:px-0 md:text-2xl"
+        role="group"
+        aria-label="종류"
+      >
         {TABS.map((t) => (
           <button
             key={t.key}
+            id={`tab-${t.key}`}
             onClick={() => {
               setTab(t.key)
               setMessage(null)
             }}
             aria-pressed={tab === t.key}
             title={t.ko}
-            className={`font-semibold tracking-wide ${tab === t.key ? "" : "text-neutral-300 hover:text-black"}`}
+            className={`shrink-0 border-b-2 pb-0.5 font-semibold tracking-wide ${
+              tab === t.key ? "border-black" : "border-transparent text-neutral-500 hover:text-black"
+            }`}
           >
             {t.label}
             <sup className="ml-1 text-[11px] font-normal">
@@ -292,7 +309,8 @@ export default function ReferencePage() {
               />
               <DropZone
                 label={igFiles.length > 0 ? `${igFiles.length}장 고름 · 더 올리기` : "게시물·피드 캡처 올리기"}
-                hint={`끌어다 놓기 · 최대 ${MAX_IG_PHOTOS}장`}
+                dragHint="끌어다 놓기"
+                hint={`최대 ${MAX_IG_PHOTOS}장`}
                 disabled={busy !== null}
                 compact={igFiles.length > 0}
                 onFiles={(files) => {
@@ -335,7 +353,7 @@ export default function ReferencePage() {
 
         <div>
           {tab !== "purchase" && loaded?.userId === userId && shown.length === 0 && (
-            <p className="text-sm text-neutral-400">아직 등록한 {current.ko}가 없어요.</p>
+            <p className="text-sm text-neutral-500">아직 등록한 {current.ko}가 없어요.</p>
           )}
           {tab === "outfit" ? (
             <LookGrid looks={shown} busyKey={owning}

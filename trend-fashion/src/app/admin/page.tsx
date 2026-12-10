@@ -67,7 +67,7 @@ export default function AdminPage() {
   return (
     <div className="flex max-w-3xl flex-col gap-12">
       <h1 className="text-xs">
-        ADMIN <span className="ml-2 text-neutral-400">친구 관리</span>
+        ADMIN <span className="ml-2 text-neutral-500">친구 관리</span>
       </h1>
       {error && <p className="text-sm text-red-600">오류: {error}</p>}
 
@@ -95,9 +95,9 @@ export default function AdminPage() {
             const over = new Date(i.expiresAt) < new Date()
             return (
               <li key={i.id} className="flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-neutral-200 py-3 text-sm">
-                <span className={`font-mono text-base tracking-wider ${over ? "text-neutral-400 line-through" : ""}`}>{i.code}</span>
+                <span className={`font-mono text-base tracking-wider ${over ? "text-neutral-500 line-through" : ""}`}>{i.code}</span>
                 <span className="text-neutral-500">{i.memo}</span>
-                <span className="text-xs text-neutral-400">
+                <span className="text-xs text-neutral-500">
                   {over ? "기간 지남" : `${new Date(i.expiresAt).toLocaleDateString("ko-KR")}까지`}
                 </span>
                 <span className="ml-auto flex gap-4 text-xs">
@@ -117,7 +117,7 @@ export default function AdminPage() {
                   <button
                     onClick={() => send(() => fetch(`/api/admin/invites?id=${i.id}`, { method: "DELETE" }))}
                     disabled={busy}
-                    className="text-neutral-400 hover:text-red-600"
+                    className="text-neutral-500 hover:text-red-600"
                   >
                     지우기
                   </button>
@@ -125,7 +125,7 @@ export default function AdminPage() {
               </li>
             )
           })}
-          {invites.length === 0 && <li className="text-sm text-neutral-400">아직 안 쓴 코드가 없어요.</li>}
+          {invites.length === 0 && <li className="text-sm text-neutral-500">아직 안 쓴 코드가 없어요.</li>}
         </ul>
       </section>
 
@@ -136,16 +136,16 @@ export default function AdminPage() {
         {reset && (
           <p className="border border-black px-4 py-3 text-sm">
             {reset.name}의 임시 비밀번호: <b className="font-mono">{reset.password}</b>
-            <span className="ml-2 text-xs text-neutral-500">지금만 보여요. 친구에게 보내고 SETTINGS에서 바꾸게 해 주세요.</span>
+            <span className="ml-2 text-xs text-neutral-500">지금만 보여요. 친구에게 보내고 설정(메뉴 아래 톱니바퀴)에서 바꾸게 해 주세요.</span>
           </p>
         )}
         <ul className="flex flex-col">
           {accounts.map((u) => (
             <li key={u.id} className="flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-neutral-200 py-3 text-sm">
-              <span className={`font-semibold ${u.blocked ? "text-neutral-400 line-through" : ""}`}>{u.name ?? u.loginId}</span>
+              <span className={`font-semibold ${u.blocked ? "text-neutral-500 line-through" : ""}`}>{u.name ?? u.loginId}</span>
               <span className="text-neutral-500">{u.loginId}</span>
-              <span className="text-xs text-neutral-400">
-                {u.role === "admin" ? "관리자" : `Gemini 키 ${u.gemini ? "있음" : "없음"} · 유튜브 키 ${u.youtube ? "있음" : "없음"}`}
+              <span className="text-xs text-neutral-500">
+                {u.role === "admin" ? "관리자" : `AI ${u.gemini ? "연결됨" : "연결 안 함"} · 유튜브 ${u.youtube ? "연결됨" : "연결 안 함"}`}
                 {" · "}
                 {new Date(u.createdAt).toLocaleDateString("ko-KR")} 가입
               </span>

@@ -89,7 +89,7 @@ export default function EditableName({
           취소
         </button>
         {original !== undefined && original !== name && (
-          <button type="button" onClick={() => setText("")} disabled={busy} className="text-neutral-400">
+          <button type="button" onClick={() => setText("")} disabled={busy} className="text-neutral-500">
             비우면 원래 이름
           </button>
         )}

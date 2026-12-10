@@ -35,7 +35,7 @@ export default function BrandPicker({
         )}
       </div>
       {brands.length === 0 ? (
-        <p className="text-xs text-neutral-400">
+        <p className="text-xs text-neutral-500">
           저장한 브랜드가 없어요.{" "}
           <Link href="/inspirations?tab=brand" className="border-b border-neutral-400">
             REFERENCE에서 저장하기

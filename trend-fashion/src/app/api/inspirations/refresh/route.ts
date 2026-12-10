@@ -5,6 +5,9 @@ import { refreshChannel } from '@/lib/channelRefresh'
 import { GeminiError } from '@/lib/gemini'
 import { withUser } from '@/lib/withUser'
 
+// AI나 다른 사이트를 부르는 일이 오래 걸릴 수 있다. (Vercel 무료 요금제 최대 300초)
+export const maxDuration = 300
+
 // 등록한 유튜브 채널 하나의 새 영상을 지금 확인한다.
 async function handlePOST(request: NextRequest, user: SessionUser) {
   const body = await request.json().catch(() => ({}))

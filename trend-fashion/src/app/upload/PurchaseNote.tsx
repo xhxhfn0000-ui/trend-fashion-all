@@ -86,7 +86,7 @@ export default function PurchaseNote({
             >
               취소
             </button>
-            <span className="ml-auto text-neutral-400">
+            <span className="ml-auto text-neutral-500">
               {text.length}/{MAX_NOTE_LENGTH}
             </span>
           </div>
@@ -96,19 +96,19 @@ export default function PurchaseNote({
       {confirming ? (
         <div className="flex flex-wrap items-center gap-2 bg-red-50 p-2">
           <span className="text-red-700">이 옷과 사진, 글을 삭제할까요? 되돌릴 수 없어요.</span>
-          <button onClick={remove} disabled={busy} className="bg-red-600 px-3 py-1 text-white disabled:opacity-50">
+          <button onClick={remove} disabled={busy} className="bg-red-600 px-3 py-1 text-white disabled:opacity-50 pointer-coarse:min-h-10 pointer-coarse:min-w-10">
             {busy ? "삭제 중..." : "삭제"}
           </button>
           <button
             onClick={() => setConfirming(false)}
             disabled={busy}
-            className="text-neutral-600 hover:text-black"
+            className="text-neutral-600 hover:text-black pointer-coarse:min-h-10 pointer-coarse:min-w-10"
           >
             취소
           </button>
         </div>
       ) : (
-        <div className="flex gap-3">
+        <div className="flex gap-6">
           {!editing && (
             <button
               onClick={() => {
@@ -116,7 +116,7 @@ export default function PurchaseNote({
                 setError(null)
                 setEditing(true)
               }}
-              className="text-neutral-500 hover:text-black"
+              className="text-neutral-500 hover:text-black pointer-coarse:min-h-10 pointer-coarse:min-w-10"
             >
               {item.note ? "글 고치기" : "글 쓰기"}
             </button>
@@ -127,7 +127,7 @@ export default function PurchaseNote({
               setConfirming(true)
             }}
             aria-label={`${item.productName} 삭제`}
-            className="text-neutral-500 hover:text-red-600"
+            className="text-neutral-500 hover:text-red-600 pointer-coarse:min-h-10 pointer-coarse:min-w-10"
           >
             삭제
           </button>

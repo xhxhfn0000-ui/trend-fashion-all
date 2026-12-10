@@ -1,4 +1,5 @@
 import { type NextRequest } from 'next/server'
+import { type SessionUser } from '@/lib/account'
 import { prisma } from '@/lib/prisma'
 import { analyzeStyle, type AddItem } from '@/lib/styleAnalysis'
 import { loadWardrobe } from '@/lib/wardrobe'
@@ -14,8 +15,12 @@ import { ACC, getCatalog, type CatalogItem } from '@/lib/productCatalog'
 import { matchProducts, type MatchItem } from '@/lib/productMatch'
 import { GENDERS, seasonLabel, type Cloth, type Gender, type NeedView, type OutfitView, type ProductPick } from '@/lib/outfitView'
 import { searchTrendVideos } from '@/lib/youtube'
-import { GeminiError } from '@/lib/gemini'
+import { GeminiError, ShownError } from '@/lib/gemini'
+import { KeyMissingError } from '@/lib/apiKeys'
 import { withUser } from '@/lib/withUser'
+
+// AI나 다른 사이트를 부르는 일이 오래 걸릴 수 있다. (Vercel 무료 요금제 최대 300초)
+export const maxDuration = 300
 
 const MAX_SETS = 20
 const MAX_UPLOADS = 12
@@ -35,14 +40,10 @@ function brandExamples(items: MatchItem[]): MatchItem[] {
   })
 }
 
-async function handleGET(request: NextRequest) {
-  const userId = request.nextUrl.searchParams.get('userId')
+async function handleGET(request: NextRequest, user: SessionUser) {
+  const userId = user.id
   const season = request.nextUrl.searchParams.get('season') ?? 'winter'
   const gender: Gender = request.nextUrl.searchParams.get('gender') === 'women' ? 'women' : 'men'
-
-  if (!userId) {
-    return Response.json({ error: 'userId query param is required' }, { status: 400 })
-  }
 
   const idsOf = (name: string) => [...new Set((request.nextUrl.searchParams.get(name) ?? '').split(',').filter(Boolean))]
   const pickedIds = idsOf('sets')
@@ -327,7 +328,10 @@ async function handleGET(request: NextRequest) {
         { status: error.status }
       )
     }
-    return Response.json({ error: (error as Error).message }, { status: 500 })
+    // 정해 둔 안내만 화면에 보내고, 내부 오류 문장은 로그에 남긴다.
+    console.error('추천 실패:', error)
+    const shown = error instanceof ShownError || error instanceof KeyMissingError
+    return Response.json({ error: shown ? error.message : '추천을 만들지 못했어요. 잠시 후 다시 눌러 주세요.' }, { status: 500 })
   }
 }
 

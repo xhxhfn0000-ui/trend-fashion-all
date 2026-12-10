@@ -1,6 +1,8 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import Link from "next/link"
+import { useEffect, useRef, useState } from "react"
+import { useMe } from "../Account"
 import OutfitCard, { NeedProducts, lookNo } from "../OutfitCard"
 import { ReactionsProvider } from "../Reactions"
 import AccountPicker, { type Account } from "./AccountPicker"
@@ -173,6 +175,10 @@ async function fetchSavedIds(userId: string): Promise<Record<string, string>> {
 }
 
 export default function RecommendPage() {
+  const { me } = useMe()
+  const noKey = me?.gemini === false // AI를 연결하지 않았으면 연결하러 가는 버튼을 보여준다
+  const resultRef = useRef<HTMLElement>(null)
+  const [arrived, setArrived] = useState(0) // 새 추천을 받은 횟수. 늘면 결과로 옮겨 간다.
   const [users, setUsers] = useState<UserOption[]>([])
   const [userId, setUserId] = useState("")
   const [season, setSeason] = useState("winter")
@@ -288,6 +294,7 @@ export default function RecommendPage() {
         writeResult(next)
         setSavedIds({})
         setResult(next)
+        setArrived((n) => n + 1)
       }
     } catch (err) {
       setError((err as Error).message)
@@ -295,6 +302,10 @@ export default function RecommendPage() {
       setLoading(false)
     }
   }
+
+  useEffect(() => {
+    if (arrived > 0) resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
+  }, [arrived])
 
   const youtube = accounts.filter((a) => a.kind === "youtube" && pickedAccounts.includes(a.id)).length
   const instagram = pickedAccounts.length - youtube
@@ -310,7 +321,7 @@ export default function RecommendPage() {
   return (
     <div className="flex flex-col gap-10">
       <h1 className="text-xs">
-        RECOMMEND <span className="ml-2 text-neutral-400">추천 받기</span>
+        RECOMMEND <span className="ml-2 text-neutral-500">추천 받기</span>
       </h1>
       <p className="max-w-2xl text-sm leading-relaxed text-neutral-600">
         <b className="font-semibold text-black">고른 것만 보고 추천해요.</b> 여러 칸에서 함께 골라도 돼요. 아무것도 고르지 않으면
@@ -346,78 +357,96 @@ export default function RecommendPage() {
         onClear={() => changeBrands(() => [])}
       />
 
-      <div className="flex flex-wrap items-end gap-3 border-t border-neutral-200 py-6">
-        {users.length > 1 && (
+      {/* 고를 것이 많아도 바로 누를 수 있게 화면 아래에 붙여 둔다. 진행 상황과 오류도 여기에서 보인다. */}
+      <div className="sticky bottom-0 z-10 -mx-5 flex flex-col gap-2 border-t border-black bg-white px-5 py-3 lg:-mx-10 lg:px-10 lg:py-4">
+        <div className="flex flex-wrap items-end gap-2 lg:gap-3">
+          {users.length > 1 && (
+            <div className="flex flex-col gap-1">
+              <label className="sr-only text-xs text-neutral-500 lg:not-sr-only">사용자</label>
+              <select
+                value={userId}
+                disabled={loading}
+                onChange={(e) => showUser(e.target.value)}
+                aria-label="사용자"
+                className="border border-neutral-300 px-2 py-1.5 text-sm"
+              >
+                {users.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.name ?? u.email}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
           <div className="flex flex-col gap-1">
-            <label className="text-xs text-neutral-500">사용자</label>
+            <label className="sr-only text-xs text-neutral-500 lg:not-sr-only">시즌</label>
             <select
-              value={userId}
-              disabled={loading}
-              onChange={(e) => showUser(e.target.value)}
+              value={season}
+              onChange={(e) => setSeason(e.target.value)}
+              aria-label="시즌"
               className="border border-neutral-300 px-2 py-1.5 text-sm"
             >
-              {users.length === 0 && <option value="">사용자 없음</option>}
-              {users.map((u) => (
-                <option key={u.id} value={u.id}>
-                  {u.name ?? u.email}
+              {SEASONS.map((s) => (
+                <option key={s.key} value={s.key}>
+                  {s.label}
                 </option>
               ))}
             </select>
           </div>
+
+          <div className="flex flex-col gap-1">
+            <label className="sr-only text-xs text-neutral-500 lg:not-sr-only">새 제품</label>
+            <select
+              value={gender}
+              onChange={(e) => setGender(e.target.value)}
+              aria-label="새 제품"
+              className="border border-neutral-300 px-2 py-1.5 text-sm"
+            >
+              {GENDERS.map((g) => (
+                <option key={g.key} value={g.key}>
+                  {g.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {noKey ? (
+            <>
+              <Link
+                href="/settings"
+                className="grow bg-black px-4 py-2 text-center text-sm font-medium text-white hover:bg-neutral-700 sm:grow-0"
+              >
+                AI 연결하고 추천 받기
+              </Link>
+              <p className="w-full text-center text-xs text-neutral-500 sm:w-auto sm:self-center">
+                처음 한 번만 AI 연결 코드를 넣으면 돼요.
+              </p>
+            </>
+          ) : (
+            <button
+              onClick={handleRecommend}
+              disabled={!userId || loading}
+              className="grow bg-black px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700 disabled:opacity-50 sm:grow-0"
+            >
+              {loading ? "취향 분석 중..." : buttonText}
+            </button>
+          )}
+        </div>
+
+        {loading && (
+          <p className="text-xs leading-relaxed text-neutral-500">
+            실제 제품까지 찾느라 시간이 걸려요. 코디를 많이 고르거나 계절을 처음 고른 날은 1~2분 걸릴 수 있어요.
+            {result && " 새 추천이 나올 때까지 이전 추천을 그대로 보여드려요."}
+          </p>
         )}
-
-        <div className="flex flex-col gap-1">
-          <label className="text-xs text-neutral-500">시즌</label>
-          <select
-            value={season}
-            onChange={(e) => setSeason(e.target.value)}
-            className="border border-neutral-300 px-2 py-1.5 text-sm"
-          >
-            {SEASONS.map((s) => (
-              <option key={s.key} value={s.key}>
-                {s.label}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="flex flex-col gap-1">
-          <label className="text-xs text-neutral-500">새 제품</label>
-          <select
-            value={gender}
-            onChange={(e) => setGender(e.target.value)}
-            className="border border-neutral-300 px-2 py-1.5 text-sm"
-          >
-            {GENDERS.map((g) => (
-              <option key={g.key} value={g.key}>
-                {g.label}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <button
-          onClick={handleRecommend}
-          disabled={!userId || loading}
-          className="bg-black px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700 disabled:opacity-50"
-        >
-          {loading ? "취향 분석 중..." : buttonText}
-        </button>
+        {error && <p className="text-sm text-red-600">오류: {error}</p>}
       </div>
-
-      {loading && (
-        <p className="text-sm text-neutral-500">
-          실제 제품까지 찾느라 시간이 걸려요. 코디를 많이 고르거나 계절을 처음 고른 날은 1~2분 걸릴 수 있어요.
-          {result && " 새 추천이 나올 때까지 이전 추천을 그대로 보여드려요."}
-        </p>
-      )}
-      {error && <p className="text-sm text-red-600">오류: {error}</p>}
-
-      {result?.productNotice && <p className="text-sm text-red-600">{result.productNotice}</p>}
 
       {result && (
         <ReactionsProvider userId={result.shownFor.userId}>
-          <section className="flex flex-col gap-4 bg-neutral-100 p-6 md:p-8">
+          <section ref={resultRef} className="flex scroll-mt-20 flex-col gap-4 bg-neutral-100 p-6 md:p-8">
+            {result.productNotice && <p className="border-b border-neutral-300 pb-3 text-sm text-neutral-600">{result.productNotice}</p>}
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2 className="text-lg font-semibold tracking-wide">STYLE</h2>
               <span className="text-xs text-neutral-500">
@@ -468,7 +497,7 @@ export default function RecommendPage() {
                 좋아요·싫어요·저장을 누를수록 다음 추천이 내 취향에 맞춰져요. 저장한 코디는 SAVED에 보관돼요. 새 제품은 유튜브 영상 {result.catalogCount > 0 ? `속 제품 ${result.catalogCount}개` : "목록"}
                 에서 골랐고, 영상 제작자의 수익 링크나 광고일 수 있어요. 가격과 재고는 상품 화면에서 확인해 주세요.
               </p>
-              <ul className="mt-6 flex flex-col gap-24">
+              <ul className="mt-6 flex flex-col gap-14 lg:gap-24">
                 {result.style.outfits.map((o, n) => (
                   <OutfitCard
                     key={`${result.shownFor.at}-${o.title}-${savedIds[outfitKey(o)] ?? ""}`}

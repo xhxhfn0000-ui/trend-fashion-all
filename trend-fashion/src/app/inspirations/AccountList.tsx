@@ -65,7 +65,7 @@ export default function AccountList({
                           >
                             {v.title}
                           </a>
-                          {v.look && <p className="text-neutral-400">{v.look}</p>}
+                          {v.look && <p className="text-neutral-500">{v.look}</p>}
                         </li>
                       ))}
                     </ul>

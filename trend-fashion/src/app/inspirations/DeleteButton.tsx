@@ -20,7 +20,7 @@ export default function DeleteButton({
       <button
         onClick={() => setConfirming(true)}
         aria-label={label}
-        className="shrink-0 self-start text-xs text-neutral-400 hover:text-red-600"
+        className="shrink-0 self-start text-xs text-neutral-500 hover:text-red-600 pointer-coarse:min-h-10 pointer-coarse:min-w-10"
       >
         삭제
       </button>
@@ -36,11 +36,11 @@ export default function DeleteButton({
           setBusy(false)
         }}
         disabled={busy}
-        className="text-red-600"
+        className="text-red-600 pointer-coarse:min-h-10 pointer-coarse:min-w-10"
       >
         {busy ? "삭제 중..." : "삭제"}
       </button>
-      <button onClick={() => setConfirming(false)} disabled={busy} className="text-neutral-500">
+      <button onClick={() => setConfirming(false)} disabled={busy} className="text-neutral-500 pointer-coarse:min-h-10 pointer-coarse:min-w-10">
         취소
       </button>
     </span>

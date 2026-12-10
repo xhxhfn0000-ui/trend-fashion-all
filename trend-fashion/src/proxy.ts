@@ -22,7 +22,7 @@ export function proxy(request: NextRequest) {
   }
 
   const signedIn = request.cookies.has(SESSION_COOKIE)
-  if (!signedIn && !pathname.startsWith('/api/auth/') && !PUBLIC_PAGES.includes(pathname)) {
+  if (!signedIn && !pathname.startsWith('/api/auth/') && !pathname.startsWith('/api/cron/') && !PUBLIC_PAGES.includes(pathname)) {
     return isApi
       ? NextResponse.json({ error: '로그인이 필요해요.' }, { status: 401 })
       : NextResponse.redirect(new URL('/login', request.url))

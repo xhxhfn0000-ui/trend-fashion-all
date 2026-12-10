@@ -1,4 +1,5 @@
 import { type NextRequest } from 'next/server'
+import { type SessionUser } from '@/lib/account'
 import { prisma } from '@/lib/prisma'
 import { fetchLinkPhoto, findUrl } from '@/lib/linkPhoto'
 import { purchaseView } from '@/lib/productLink'
@@ -7,9 +8,8 @@ import { deletePurchasePhoto, deletePurchasePhotos, savePurchasePhoto } from '@/
 import { withUser } from '@/lib/withUser'
 
 // 저장된 구매내역 목록 (최신순)
-async function handleGET(request: NextRequest) {
-  const userId = request.nextUrl.searchParams.get('userId')
-  if (!userId) return Response.json({ error: 'userId is required' }, { status: 400 })
+async function handleGET(request: NextRequest, user: SessionUser) {
+  const userId = user.id
 
   const rows = await prisma.purchaseItem.findMany({
     where: { userId },
@@ -39,11 +39,12 @@ async function handleGET(request: NextRequest) {
 
 // 옷에 쓴 글(note) 또는 상품 주소(productUrl) 저장. 빈 값이면 지운다.
 // 상품 주소는 쇼핑몰이 허용하면 대표 사진도 가져온다.
-async function handlePATCH(request: NextRequest) {
+async function handlePATCH(request: NextRequest, user: SessionUser) {
   const body = await request.json().catch(() => null)
-  const { id, userId, productUrl, note } = (body ?? {}) as Record<string, unknown>
-  if (typeof id !== 'string' || typeof userId !== 'string') {
-    return Response.json({ error: 'id, userId are required' }, { status: 400 })
+  const { id, productUrl, note } = (body ?? {}) as Record<string, unknown>
+  const userId = user.id
+  if (typeof id !== 'string') {
+    return Response.json({ error: 'id is required' }, { status: 400 })
   }
   const row = await prisma.purchaseItem.findFirst({ where: { id, userId } })
   if (!row) return Response.json({ error: '저장된 구매내역이 아니에요.' }, { status: 404 })
@@ -74,10 +75,10 @@ async function handlePATCH(request: NextRequest) {
 }
 
 // 저장된 옷 삭제 (사진 포함)
-async function handleDELETE(request: NextRequest) {
+async function handleDELETE(request: NextRequest, user: SessionUser) {
   const id = request.nextUrl.searchParams.get('id')
-  const userId = request.nextUrl.searchParams.get('userId')
-  if (!id || !userId) return Response.json({ error: 'id, userId are required' }, { status: 400 })
+  const userId = user.id
+  if (!id) return Response.json({ error: 'id is required' }, { status: 400 })
 
   // 이 사용자의 옷일 때만 지운다. 사진 폴더 이름(id)도 DB에 있는 값만 쓴다.
   const row = await prisma.purchaseItem.findFirst({ where: { id, userId }, select: { id: true } })

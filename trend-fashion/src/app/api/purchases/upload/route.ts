@@ -1,19 +1,23 @@
 import { type NextRequest } from 'next/server'
+import { type SessionUser } from '@/lib/account'
 import { prisma } from '@/lib/prisma'
 import { extractPurchaseItems } from '@/lib/extractPurchase'
-import { UNKNOWN_SOURCE } from '@/lib/sources'
+import { RECOMMEND_SOURCE, UNKNOWN_SOURCE } from '@/lib/sources'
 import { GeminiError } from '@/lib/gemini'
 import { isSamePurchase } from '@/lib/purchaseMatch'
 import { cropPhoto, deletePurchasePhoto, savePurchasePhoto } from '@/lib/purchasePhoto'
 import { withUser } from '@/lib/withUser'
 
-async function handlePOST(request: NextRequest) {
+// AI나 다른 사이트를 부르는 일이 오래 걸릴 수 있다. (Vercel 무료 요금제 최대 300초)
+export const maxDuration = 300
+
+async function handlePOST(request: NextRequest, user: SessionUser) {
   const formData = await request.formData()
   const file = formData.get('image')
-  const userId = formData.get('userId')
+  const userId = user.id
 
-  if (!(file instanceof File) || typeof userId !== 'string') {
-    return Response.json({ error: 'image, userId are required' }, { status: 400 })
+  if (!(file instanceof File)) {
+    return Response.json({ error: 'image is required' }, { status: 400 })
   }
 
   const SUPPORTED = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'] as const
@@ -23,11 +27,6 @@ async function handlePOST(request: NextRequest) {
   }
   if (file.size > 10 * 1024 * 1024) {
     return Response.json({ error: '이미지는 10MB 이하여야 해요.' }, { status: 413 })
-  }
-
-  const user = await prisma.user.findUnique({ where: { id: userId } })
-  if (!user) {
-    return Response.json({ error: '존재하지 않는 userId예요.' }, { status: 404 })
   }
 
   const image = Buffer.from(await file.arrayBuffer())
@@ -78,6 +77,8 @@ async function handlePOST(request: NextRequest) {
       category: row.category ?? data.category,
       color: row.color ?? data.color,
       price: row.price ?? data.price,
+      // "샀어요"로 담은 옷이 캡처에서 확인되면 구매내역이 된다. ("샀어요"를 꺼도 지우지 않는다)
+      ...(row.source === RECOMMEND_SOURCE && { source: data.source }),
     }
     Object.assign(row, await prisma.purchaseItem.update({ where: { id: row.id }, data: missing }))
 

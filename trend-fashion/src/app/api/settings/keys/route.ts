@@ -3,6 +3,9 @@ import { keyLabel, type KeyKind } from '@/lib/apiKeys'
 import { seal, unseal } from '@/lib/secretBox'
 import { withUser } from '@/lib/withUser'
 
+// AI나 다른 사이트를 부르는 일이 오래 걸릴 수 있다. (Vercel 무료 요금제 최대 300초)
+export const maxDuration = 300
+
 const KINDS: KeyKind[] = ['gemini', 'youtube']
 const COLUMN = { gemini: 'geminiKey', youtube: 'youtubeKey' } as const
 
@@ -31,15 +34,15 @@ async function problemWith(kind: KeyKind, key: string): Promise<string | null> {
   if (res.ok || res.status === 429) return null
   if (res.status >= 500) return '구글이 잠시 응답하지 않아요. 잠시 후 다시 해 주세요.'
   return kind === 'gemini'
-    ? '쓸 수 없는 키예요. AI Studio에서 만든 키를 그대로 붙여넣었는지 확인해 주세요.'
-    : '쓸 수 없는 키예요. 구글 클라우드에서 YouTube Data API v3를 켰는지 확인해 주세요.'
+    ? '쓸 수 없는 코드예요. AI Studio에서 복사한 코드를 그대로 붙여넣었는지 확인해 주세요.'
+    : '쓸 수 없는 코드예요. 구글 클라우드에서 YouTube Data API v3를 켰는지 확인해 주세요.'
 }
 
 export const PUT = withUser(async (request, user) => {
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null
   const kind = KINDS.find((k) => k === body?.kind)
   const key = typeof body?.key === 'string' ? body.key.trim() : ''
-  if (!kind || !/^[\w.-]{20,200}$/.test(key)) return Response.json({ error: 'API 키를 그대로 붙여넣어 주세요.' }, { status: 400 })
+  if (!kind || !/^[\w.-]{20,200}$/.test(key)) return Response.json({ error: '연결 코드를 그대로 붙여넣어 주세요.' }, { status: 400 })
   const problem = await problemWith(kind, key)
   if (problem) return Response.json({ error: problem }, { status: 400 })
   await prisma.user.update({ where: { id: user.id }, data: { [COLUMN[kind]]: seal(key, keyLabel(user.id, kind)) } })

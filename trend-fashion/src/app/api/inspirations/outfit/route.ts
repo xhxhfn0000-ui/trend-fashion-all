@@ -1,4 +1,5 @@
 import { type NextRequest } from 'next/server'
+import { type SessionUser } from '@/lib/account'
 import { prisma } from '@/lib/prisma'
 import { analyzeOutfit } from '@/lib/outfit'
 import { cropPending } from '@/lib/outfitCrop'
@@ -7,19 +8,22 @@ import { PHOTO_TYPES, deletePhotos, savePhotos } from '@/lib/photoStorage'
 import { GeminiError } from '@/lib/gemini'
 import { withUser } from '@/lib/withUser'
 
+// AI나 다른 사이트를 부르는 일이 오래 걸릴 수 있다. (Vercel 무료 요금제 최대 300초)
+export const maxDuration = 300
+
 const MAX_TOTAL_BYTES = 14 * 1024 * 1024 // Gemini에 한 번에 보낼 수 있는 크기(20MB, base64 기준)를 넘지 않게
 
 // 코디 등록: 캡처 사진 여러 장 + 설명 + 강조 → 분석 → 저장
-async function handlePOST(request: NextRequest) {
+async function handlePOST(request: NextRequest, user: SessionUser) {
   const form = await request.formData()
-  const userId = form.get('userId')
+  const userId = user.id
   const note = String(form.get('note') ?? '').trim()
   const favorite = form.get('favorite') === '1'
   const disliked = form.get('disliked') === '1'
   const files = form.getAll('images').filter((f): f is File => f instanceof File)
   const owned = form.getAll('owned').map((v) => v === '1') // images와 같은 순서
 
-  if (typeof userId !== 'string' || files.length === 0) {
+  if (files.length === 0) {
     return Response.json({ error: '사진을 한 장 이상 올려 주세요.' }, { status: 400 })
   }
   if (files.length > MAX_OUTFIT_PHOTOS) {
@@ -34,9 +38,6 @@ async function handlePOST(request: NextRequest) {
   if (files.reduce((sum, f) => sum + f.size, 0) > MAX_TOTAL_BYTES) {
     return Response.json({ error: '사진 크기를 모두 합쳐 14MB 이하로 올려 주세요.' }, { status: 413 })
   }
-
-  const user = await prisma.user.findUnique({ where: { id: userId } })
-  if (!user) return Response.json({ error: '존재하지 않는 userId예요.' }, { status: 404 })
 
   try {
     const photos = await Promise.all(

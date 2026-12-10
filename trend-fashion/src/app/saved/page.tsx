@@ -45,7 +45,7 @@ export default function SavedPage() {
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-xs">
-        SAVED <span className="ml-2 text-neutral-400">저장한 추천</span>
+        SAVED <span className="ml-2 text-neutral-500">저장한 추천</span>
       </h1>
       {users.length > 1 && (
         <select
@@ -69,7 +69,7 @@ export default function SavedPage() {
       )}
       {outfits && outfits.length > 0 && (
         <ReactionsProvider userId={userId}>
-          <ul className="flex flex-col gap-24">
+          <ul className="flex flex-col gap-14 lg:gap-24">
             {outfits.map((s) => (
               <OutfitCard
                 key={s.id}

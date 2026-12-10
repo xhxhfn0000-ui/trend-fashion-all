@@ -110,28 +110,37 @@ export async function endOtherSessions(request: NextRequest, userId: string) {
 }
 
 // ---- 여러 번 틀리면 잠깐 막는다.
+// 서버가 여러 대로 나뉘어 켜질 수 있어서(Vercel) 메모리가 아니라 DB에 센다.
 
-const attempts = new Map<string, { count: number; until: number }>()
 const WINDOW_MS = 10 * 60_000
 
-export function tooMany(key: string, limit: number): boolean {
-  const now = Date.now()
-  const row = attempts.get(key)
-  return !!row && row.until > now && row.count >= limit
+export async function tooMany(key: string, limit: number): Promise<boolean> {
+  const row = await prisma.loginAttempt.findUnique({ where: { key } })
+  return !!row && row.until.getTime() > Date.now() && row.count >= limit
 }
 
-export function countAttempt(key: string) {
-  const now = Date.now()
-  if (attempts.size > 5000) for (const [k, v] of attempts) if (v.until <= now) attempts.delete(k)
-  const row = attempts.get(key)
-  if (!row || row.until <= now) attempts.set(key, { count: 1, until: now + WINDOW_MS })
-  else row.count++
+export async function countAttempt(key: string) {
+  const now = new Date()
+  const until = new Date(now.getTime() + WINDOW_MS)
+  // 시간이 지난 기록은 새로 센다. 동시에 여러 번 와도 한 줄에서 함께 센다.
+  const { count } = await prisma.loginAttempt.updateMany({ where: { key, until: { gt: now } }, data: { count: { increment: 1 } } })
+  if (count > 0) return
+  try {
+    await prisma.loginAttempt.upsert({ where: { key }, create: { key, count: 1, until }, update: { count: 1, until } })
+  } catch {
+    // 다른 요청이 같은 순간에 먼저 만들었으면 거기에 더한다.
+    await prisma.loginAttempt.updateMany({ where: { key }, data: { count: { increment: 1 } } })
+  }
+  if (Math.random() < 0.05) await prisma.loginAttempt.deleteMany({ where: { until: { lt: now } } })
 }
 
-export const clearAttempts = (key: string) => void attempts.delete(key)
+export const clearAttempts = async (key: string) => void (await prisma.loginAttempt.deleteMany({ where: { key } }))
 
+// Vercel에서는 Vercel이 직접 넣는 값만 믿는다. (cf-connecting-ip는 보내는 쪽이 지어낼 수 있다)
 export const clientIp = (request: NextRequest) =>
-  request.headers.get('cf-connecting-ip') ?? request.headers.get('x-forwarded-for')?.split(',')[0].trim() ?? 'local'
+  (process.env.VERCEL ? request.headers.get('x-real-ip') : request.headers.get('cf-connecting-ip')) ??
+  request.headers.get('x-forwarded-for')?.split(',')[0].trim() ??
+  'local'
 
 // 이 컴퓨터에서 직접 연 것인지 (관리자 비밀번호를 처음 정할 때만 쓴다)
 export function isLocal(request: NextRequest): boolean {

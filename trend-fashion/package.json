@@ -4,12 +4,16 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "prisma generate && next build",
+    "vercel-build": "prisma generate && node scripts/migrate-if-production.mjs && next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "postinstall": "prisma generate",
+    "copy-data": "node scripts/copy-to-cloud.mjs"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",
+    "aws4fetch": "^1.0.20",
     "next": "16.4.6",
     "prisma": "^6.19.3",
     "react": "19.3.0",

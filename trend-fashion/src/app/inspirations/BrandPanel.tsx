@@ -5,7 +5,7 @@ import DeleteButton from "./DeleteButton"
 import { MAX_BRAND_COMMENT, brandKey, type BrandsView, type SavedBrandView } from "@/lib/brandTypes"
 
 const INPUT =
-  "w-full border-b border-neutral-300 py-2 text-sm outline-none placeholder:text-neutral-400 focus:border-black"
+  "w-full border-b border-neutral-300 py-2 text-sm outline-none placeholder:text-neutral-500 focus:border-black"
 const SUBMIT =
   "w-full bg-black py-3.5 text-xs font-medium tracking-wide text-white hover:bg-neutral-700 disabled:bg-neutral-200 disabled:text-neutral-400"
 const MAX_SUGGEST = 8
@@ -100,7 +100,7 @@ export default function BrandPanel({ userId, onCount }: { userId: string; onCoun
                     }}
                     className="border border-neutral-300 px-2.5 py-1 text-[11px] hover:border-black"
                   >
-                    {b.name} <span className="text-neutral-400">{b.count}</span>
+                    {b.name} <span className="text-neutral-500">{b.count}</span>
                   </button>
                 ))}
               </div>
@@ -122,7 +122,7 @@ export default function BrandPanel({ userId, onCount }: { userId: string; onCoun
       </div>
 
       <div>
-        {view?.saved.length === 0 && <p className="text-sm text-neutral-400">아직 저장한 브랜드가 없어요.</p>}
+        {view?.saved.length === 0 && <p className="text-sm text-neutral-500">아직 저장한 브랜드가 없어요.</p>}
         <ul className="flex flex-col">
           {view?.saved.map((b) => (
             <BrandRow
@@ -198,7 +198,7 @@ function BrandRow({
         >
           {editing ? "닫기" : brand.websiteUrl ? "홈페이지 주소 바꾸기" : "홈페이지 주소 넣기"}
         </button>
-        {brand.syncedAt && <span className="text-neutral-400">{new Date(brand.syncedAt).toLocaleDateString("ko-KR")}에 모음</span>}
+        {brand.syncedAt && <span className="text-neutral-500">{new Date(brand.syncedAt).toLocaleDateString("ko-KR")}에 모음</span>}
       </div>
       {editing && (
         <form
@@ -270,7 +270,7 @@ function BrandComment({
         rows={2}
         aria-label={`${brand.name} 코멘트`}
         placeholder={saved ? "비우면 지워져요" : "예: 마크가 큰 옷들만 추천해줘"}
-        className="w-full max-w-xl resize-y border border-neutral-400 p-2 text-sm outline-none placeholder:text-neutral-400 focus:border-black"
+        className="w-full max-w-xl resize-y border border-neutral-400 p-2 text-sm outline-none placeholder:text-neutral-500 focus:border-black"
       />
       <div className="flex gap-3 text-xs">
         <button type="submit" className="bg-black px-4 py-1.5 text-white hover:bg-neutral-700">

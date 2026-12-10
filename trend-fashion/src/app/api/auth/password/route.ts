@@ -5,8 +5,8 @@ import { withUser } from '@/lib/withUser'
 // 비밀번호 바꾸기. 다른 기기는 모두 로그아웃된다.
 export const POST = withUser(async (request, user) => {
   const key = `password:${user.id}`
-  if (tooMany(key, 8)) return Response.json({ error: '여러 번 틀려서 잠깐 막혔어요. 10분 뒤에 다시 해 주세요.' }, { status: 429 })
-  countAttempt(key)
+  if (await tooMany(key, 8)) return Response.json({ error: '여러 번 틀려서 잠깐 막혔어요. 10분 뒤에 다시 해 주세요.' }, { status: 429 })
+  await countAttempt(key)
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null
   const row = await prisma.user.findUnique({ where: { id: user.id }, select: { passwordHash: true } })
   const current = typeof body?.current === 'string' ? body.current.slice(0, 200) : ''

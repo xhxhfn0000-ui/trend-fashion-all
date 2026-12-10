@@ -1,12 +1,12 @@
 import { type NextRequest } from 'next/server'
+import { type SessionUser } from '@/lib/account'
 import { prisma } from '@/lib/prisma'
 import { cleanOutfit } from '@/lib/outfitView'
 import { withUser } from '@/lib/withUser'
 
 // 저장한 코디 목록 (최신순)
-async function handleGET(request: NextRequest) {
-  const userId = request.nextUrl.searchParams.get('userId')
-  if (!userId) return Response.json({ error: 'userId is required' }, { status: 400 })
+async function handleGET(request: NextRequest, user: SessionUser) {
+  const userId = user.id
 
   const rows = await prisma.savedOutfit.findMany({ where: { userId }, orderBy: { createdAt: 'desc' } })
   const outfits = rows.flatMap((r) => {
@@ -17,16 +17,14 @@ async function handleGET(request: NextRequest) {
 }
 
 // 저장 마크를 누름
-async function handlePOST(request: NextRequest) {
+async function handlePOST(request: NextRequest, user: SessionUser) {
   const body = await request.json().catch(() => null)
-  const { userId, season } = (body ?? {}) as Record<string, unknown>
+  const { season } = (body ?? {}) as Record<string, unknown>
+  const userId = user.id
   const outfit = cleanOutfit(body?.outfit)
-  if (typeof userId !== 'string' || typeof season !== 'string' || !outfit) {
-    return Response.json({ error: 'userId, season, outfit are required' }, { status: 400 })
+  if (typeof season !== 'string' || !outfit) {
+    return Response.json({ error: 'season, outfit are required' }, { status: 400 })
   }
-  const user = await prisma.user.findUnique({ where: { id: userId } })
-  if (!user) return Response.json({ error: '존재하지 않는 userId예요.' }, { status: 404 })
-
   const saved = await prisma.savedOutfit.create({
     data: { userId, season: season.slice(0, 20), data: JSON.stringify(outfit) },
     select: { id: true },
@@ -35,10 +33,10 @@ async function handlePOST(request: NextRequest) {
 }
 
 // 저장 마크를 다시 눌러 해제
-async function handleDELETE(request: NextRequest) {
+async function handleDELETE(request: NextRequest, user: SessionUser) {
   const id = request.nextUrl.searchParams.get('id')
-  const userId = request.nextUrl.searchParams.get('userId')
-  if (!id || !userId) return Response.json({ error: 'id, userId are required' }, { status: 400 })
+  const userId = user.id
+  if (!id) return Response.json({ error: 'id is required' }, { status: 400 })
   await prisma.savedOutfit.deleteMany({ where: { id, userId } })
   return Response.json({ ok: true })
 }

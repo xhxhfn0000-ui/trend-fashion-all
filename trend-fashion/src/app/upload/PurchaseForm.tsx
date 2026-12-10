@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import DropZone from "../inspirations/DropZone"
+import { shrinkImages } from "../shrinkImages"
 import { UNKNOWN_SOURCE, sourceLabel } from "@/lib/sources"
 
 const MAX_FILES = 6
@@ -31,7 +32,7 @@ export default function PurchaseForm({ userId, onSaved }: { userId: string; onSa
       setProgress(files.length > 1 ? `분석 중... (${n + 1}/${files.length})` : "분석 중...")
       try {
         const form = new FormData()
-        form.append("image", file)
+        form.append("image", (await shrinkImages([file]))[0])
         form.append("userId", userId)
         const res = await fetch("/api/purchases/upload", { method: "POST", body: form })
         const data = await res.json().catch(() => ({}))
@@ -79,7 +80,8 @@ export default function PurchaseForm({ userId, onSaved }: { userId: string; onSa
     >
       <DropZone
         label={files.length > 0 ? `${files.length}장 고름 · 더 올리기` : "구매내역 캡처 올리기"}
-        hint={`끌어다 놓기 · 최대 ${MAX_FILES}장`}
+        dragHint="끌어다 놓기"
+        hint={`최대 ${MAX_FILES}장`}
         disabled={busy}
         compact={files.length > 0}
         onFiles={(picked) => {

@@ -12,7 +12,7 @@ const store = new AsyncLocalStorage<Keys>()
 
 export class KeyMissingError extends Error {
   constructor(public kind: KeyKind) {
-    super(`${kind === 'gemini' ? 'Gemini' : '유튜브'} API 키를 먼저 등록해 주세요. 메뉴의 SETTINGS에서 넣을 수 있어요.`)
+    super(`${kind === 'gemini' ? 'AI' : '유튜브'} 연결 코드를 먼저 넣어 주세요. 메뉴 아래 톱니바퀴(설정)에서 넣을 수 있어요.`)
   }
 }
 

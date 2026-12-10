@@ -1,4 +1,5 @@
-import { type NextRequest } from 'next/server'
+import { after, type NextRequest } from 'next/server'
+import { type SessionUser } from '@/lib/account'
 import { prisma } from '@/lib/prisma'
 import { analyzeSet } from '@/lib/outfit'
 import { MAX_NOTE_LENGTH, type OutfitItem } from '@/lib/outfitTypes'
@@ -7,10 +8,13 @@ import { loadWardrobe } from '@/lib/wardrobe'
 import { MAX_NAME, MAX_SET_ITEMS, fullName, sameKeys } from '@/lib/wardrobeTypes'
 import { withUser } from '@/lib/withUser'
 
+// AI나 다른 사이트를 부르는 일이 오래 걸릴 수 있다. (Vercel 무료 요금제 최대 300초)
+export const maxDuration = 300
+
 // 옷장에서 고른 옷 + 글 + 강조 → 내가 입는 코디 한 세트로 저장
-async function handlePOST(request: NextRequest) {
+async function handlePOST(request: NextRequest, user: SessionUser) {
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null
-  const userId = body?.userId
+  const userId = user.id
   const note = typeof body?.note === 'string' ? body.note.trim() : ''
   const favorite = body?.favorite === true
   const disliked = body?.disliked === true
@@ -18,7 +22,7 @@ async function handlePOST(request: NextRequest) {
     ? [...new Set(body.keys.filter((x): x is string => typeof x === 'string'))]
     : []
 
-  if (typeof userId !== 'string' || keys.length === 0) {
+  if (keys.length === 0) {
     return Response.json({ error: '옷을 한 벌 이상 골라 주세요.' }, { status: 400 })
   }
   if (keys.length > MAX_SET_ITEMS) {
@@ -67,16 +71,18 @@ async function handlePOST(request: NextRequest) {
     select: { id: true, name: true, coreNo: true },
   })
   // 표지는 저장이 끝난 뒤 뒤에서 그린다.
-  makeMissingCovers(userId).catch((error) => console.error('표지 만들기 실패:', (error as Error).message))
+  // (after: Vercel에서도 응답을 보낸 뒤 끝까지 그린다)
+  after(() => makeMissingCovers(userId).catch((error) => console.error('표지 만들기 실패:', (error as Error).message)))
   return Response.json({ set: saved, analyzed: !!result })
 }
 
 // 코디 이름 바꾸기 (저장한 CORE, 올린 코디)
-async function handlePATCH(request: NextRequest) {
+async function handlePATCH(request: NextRequest, user: SessionUser) {
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null
-  const { id, userId, name } = body ?? {}
-  if (typeof id !== 'string' || typeof userId !== 'string' || typeof name !== 'string') {
-    return Response.json({ error: 'id, userId, name are required' }, { status: 400 })
+  const { id, name } = body ?? {}
+  const userId = user.id
+  if (typeof id !== 'string' || typeof name !== 'string') {
+    return Response.json({ error: 'id, name are required' }, { status: 400 })
   }
   const text = name.replace(/\s+/g, ' ').trim()
   if (!text || text.length > MAX_NAME) {
@@ -89,10 +95,10 @@ async function handlePATCH(request: NextRequest) {
   return count > 0 ? Response.json({ name: text }) : Response.json({ error: '없는 코디예요.' }, { status: 404 })
 }
 
-async function handleDELETE(request: NextRequest) {
+async function handleDELETE(request: NextRequest, user: SessionUser) {
   const id = request.nextUrl.searchParams.get('id')
-  const userId = request.nextUrl.searchParams.get('userId')
-  if (!id || !userId) return Response.json({ error: 'id, userId are required' }, { status: 400 })
+  const userId = user.id
+  if (!id) return Response.json({ error: 'id is required' }, { status: 400 })
   // 세트만 지운다. (캡처로 올린 코디는 사진까지 지워야 해서 다른 곳에서 지운다)
   const { sets } = await loadWardrobe(userId)
   if (!sets.some((s) => s.id === id)) return Response.json({ error: '이미 삭제된 세트예요.' }, { status: 404 })

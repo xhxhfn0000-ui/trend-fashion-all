@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react"
 
 export const FIELD =
-  "w-full border-b border-neutral-300 bg-white py-2 text-sm outline-none placeholder:text-neutral-400 focus:border-black"
+  "w-full border-b border-neutral-300 bg-white py-2 text-sm outline-none placeholder:text-neutral-500 focus:border-black"
 export const SUBMIT =
   "w-full bg-black py-3.5 text-xs font-medium tracking-wide text-white hover:bg-neutral-700 disabled:bg-neutral-200 disabled:text-neutral-400"
 

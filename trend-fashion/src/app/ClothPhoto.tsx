@@ -21,7 +21,7 @@ export default function ClothPhoto({ url, name }: { url: string | null; name: st
           className={`h-full w-full ${whole ? "object-contain p-[6%] mix-blend-multiply" : "object-cover"}`}
         />
       ) : (
-        <span className="flex h-full items-center justify-center px-5 text-center text-[11px] leading-relaxed text-neutral-400">
+        <span className="flex h-full items-center justify-center px-5 text-center text-[11px] leading-relaxed text-neutral-500">
           {name}
         </span>
       )}

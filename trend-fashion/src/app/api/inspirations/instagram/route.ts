@@ -1,21 +1,25 @@
 import { type NextRequest } from 'next/server'
+import { type SessionUser } from '@/lib/account'
 import { prisma } from '@/lib/prisma'
 import { summarizeImages } from '@/lib/inspiration'
 import { GeminiError } from '@/lib/gemini'
 import { withUser } from '@/lib/withUser'
+
+// AI나 다른 사이트를 부르는 일이 오래 걸릴 수 있다. (Vercel 무료 요금제 최대 300초)
+export const maxDuration = 300
 
 const SUPPORTED = ['image/jpeg', 'image/png', 'image/gif', 'image/webp']
 const MAX_IMAGES = 6
 const MAX_BYTES = 10 * 1024 * 1024
 
 // 인스타 계정 등록: 계정 이름 + 게시물/피드 스크린샷 여러 장 → 스타일 분석 → 저장
-async function handlePOST(request: NextRequest) {
+async function handlePOST(request: NextRequest, user: SessionUser) {
   const form = await request.formData()
-  const userId = form.get('userId')
+  const userId = user.id
   const name = form.get('name')
   const files = form.getAll('images').filter((f): f is File => f instanceof File)
 
-  if (typeof userId !== 'string' || typeof name !== 'string' || !name.trim() || files.length === 0) {
+  if (typeof name !== 'string' || !name.trim() || files.length === 0) {
     return Response.json({ error: '계정 이름과 스크린샷을 입력해 주세요.' }, { status: 400 })
   }
   if (files.length > MAX_IMAGES) {
@@ -29,9 +33,6 @@ async function handlePOST(request: NextRequest) {
       return Response.json({ error: '이미지는 한 장당 10MB 이하여야 해요.' }, { status: 413 })
     }
   }
-
-  const user = await prisma.user.findUnique({ where: { id: userId } })
-  if (!user) return Response.json({ error: '존재하지 않는 userId예요.' }, { status: 404 })
 
   try {
     const images = await Promise.all(

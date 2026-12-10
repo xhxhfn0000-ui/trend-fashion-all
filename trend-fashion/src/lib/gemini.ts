@@ -20,6 +20,9 @@ export class GeminiError extends Error {
   }
 }
 
+// 화면에 그대로 보여줘도 되는 안내. 그 밖의 오류 문장은 로그에만 남긴다.
+export class ShownError extends Error {}
+
 export type GeminiPart =
   | { text: string }
   | { inline_data: { mime_type: string; data: string } }
@@ -86,7 +89,7 @@ export async function geminiGenerateJson(
     const detail = await res.text()
     console.error('Gemini API error', res.status, detail.slice(0, 500))
     if (res.status === 403 || (res.status === 400 && /API[ _]?key/i.test(detail))) {
-      throw new Error('Gemini API 키를 쓸 수 없어요. 메뉴의 SETTINGS에서 확인해 주세요.')
+      throw new ShownError('AI 연결 코드를 쓸 수 없어요. 메뉴 아래 톱니바퀴(설정)에서 확인해 주세요.')
     }
     throw new GeminiError(res.status)
   }

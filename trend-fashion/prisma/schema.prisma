@@ -3,8 +3,9 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL") // 앱이 쓰는 연결 (Supabase 풀러 주소)
+  directUrl = env("DIRECT_URL") // 표를 만들고 바꿀 때 쓰는 직접 연결
 }
 
 model User {
@@ -261,4 +262,11 @@ model Invite {
   usedAt    DateTime?
   usedById  String?
   createdAt DateTime  @default(now())
+}
+
+// 로그인·가입을 여러 번 틀린 기록. 서버가 여러 대로 나뉘어 켜져도 같이 세도록 DB에 둔다.
+model LoginAttempt {
+  key   String   @id
+  count Int
+  until DateTime
 }

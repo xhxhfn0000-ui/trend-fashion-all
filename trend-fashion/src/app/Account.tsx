@@ -51,16 +51,16 @@ export async function logout() {
   window.location.href = "/login"
 }
 
-// 키를 등록하지 않은 계정에 보여주는 안내
+// 키를 등록하지 않은 계정에 보여주는 안내. 추천과 설정 화면은 화면 안에서 직접 알린다.
 export function KeyNotice() {
   const { me } = useMe()
   const pathname = usePathname()
-  if (!me || me.gemini || pathname === "/settings") return null
+  if (!me || me.gemini || pathname === "/settings" || pathname === "/recommend") return null
   return (
-    <p className="mb-8 border border-black px-4 py-3 text-sm">
-      추천과 캡처 읽기를 쓰려면 내 Gemini API 키가 필요해요.{" "}
-      <Link href="/settings" className="border-b border-black font-semibold">
-        SETTINGS에서 등록하기
+    <p className="mb-6 flex items-center justify-between gap-4 border-y border-neutral-200 py-2.5 text-xs text-neutral-600">
+      <span>아직 AI가 연결되지 않았어요.</span>
+      <Link href="/settings" className="shrink-0 border-b border-black font-semibold text-black">
+        연결하기
       </Link>
     </p>
   )

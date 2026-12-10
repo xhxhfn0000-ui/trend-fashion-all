@@ -32,7 +32,7 @@ async function errorText(res: Response, hint: string): Promise<string> {
   if (res.status >= 500) return '유튜브가 잠시 응답하지 않아요. 잠시 후 다시 해 주세요.'
   if (res.status === 404) return '유튜브에서 찾지 못했어요. 채널이나 영상이 지워졌거나 비공개일 수 있어요.'
   if (res.status === 403 || (res.status === 400 && /API[ _]key/i.test(body))) {
-    return '유튜브에서 이 앱의 요청을 거절했어요. 메뉴의 SETTINGS에서 유튜브 API 키를 확인해 주세요.'
+    return '유튜브에서 이 앱의 요청을 거절했어요. 메뉴 아래 톱니바퀴(설정)에서 유튜브 연결 코드를 확인해 주세요.'
   }
   return `유튜브에서 정보를 가져오지 못했어요. 잠시 후 다시 해 주세요. (오류 ${res.status})`
 }

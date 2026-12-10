@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import DropZone from "./DropZone"
 import FeelingButtons, { type Feeling } from "../FeelingButtons"
 import { MAX_NOTE_LENGTH, MAX_OUTFIT_PHOTOS, photoLabel } from "@/lib/outfitTypes"
+import { shrinkImages } from "../shrinkImages"
 
 type Photo = { key: number; file: File; url: string; owned: boolean }
 
@@ -52,8 +53,9 @@ export default function OutfitForm({ userId, onSaved }: { userId: string; onSave
       form.append("note", note)
       form.append("favorite", feeling === "favorite" ? "1" : "0")
       form.append("disliked", feeling === "dislike" ? "1" : "0")
-      photos.forEach((p) => {
-        form.append("images", p.file)
+      const images = await shrinkImages(photos.map((p) => p.file))
+      photos.forEach((p, i) => {
+        form.append("images", images[i])
         form.append("owned", p.owned ? "1" : "0")
       })
       const res = await fetch("/api/inspirations/outfit", { method: "POST", body: form })
@@ -88,7 +90,8 @@ export default function OutfitForm({ userId, onSaved }: { userId: string; onSave
       {photos.length < MAX_OUTFIT_PHOTOS && (
         <DropZone
           label="코디 캡처 올리기"
-          hint={`끌어다 놓기 · 글 칸에 Ctrl+V · 최대 ${MAX_OUTFIT_PHOTOS}장`}
+          dragHint="끌어다 놓기 · 글 칸에 Ctrl+V"
+          hint={`최대 ${MAX_OUTFIT_PHOTOS}장`}
           disabled={busy}
           compact={photos.length > 0}
           onFiles={addFiles}
@@ -118,7 +121,7 @@ export default function OutfitForm({ userId, onSaved }: { userId: string; onSave
                 onClick={() => setPhotos(photos.map((x) => (x === p ? { ...x, owned: !x.owned } : x)))}
                 disabled={busy}
                 aria-pressed={p.owned}
-                className={`self-start text-[11px] ${p.owned ? "border-b border-black" : "text-neutral-400 hover:text-black"}`}
+                className={`self-start text-[11px] ${p.owned ? "border-b border-black" : "text-neutral-500 hover:text-black"}`}
               >
                 {p.owned ? "가지고 있는 옷" : "갖고 싶은 옷"}
               </button>
@@ -134,7 +137,7 @@ export default function OutfitForm({ userId, onSaved }: { userId: string; onSave
         rows={3}
         aria-label="코디 설명"
         placeholder={"A를 상의로, B를 하의로 입는 코디를 좋아해\n정말 좋아하는 코디야"}
-        className="border-b border-neutral-300 py-1.5 text-sm outline-none placeholder:text-neutral-400 focus:border-black"
+        className="border-b border-neutral-300 py-1.5 text-sm outline-none placeholder:text-neutral-500 focus:border-black"
       />
       <FeelingButtons value={feeling} onChange={setFeeling} />
       <button

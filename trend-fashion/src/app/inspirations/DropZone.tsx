@@ -6,12 +6,14 @@ import { useState } from "react"
 export default function DropZone({
   label,
   hint,
+  dragHint,
   disabled,
   compact = false,
   onFiles,
 }: {
   label: string
   hint: string
+  dragHint?: string // 마우스가 있는 컴퓨터에서만 보여줄 안내
   disabled: boolean
   compact?: boolean
   onFiles: (files: File[]) => void
@@ -32,7 +34,7 @@ export default function DropZone({
         if (!disabled) pick(e.dataTransfer.files)
       }}
       className={`flex w-full cursor-pointer flex-col items-center justify-center gap-2 px-4 text-center transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-black ${
-        compact ? "py-8" : "aspect-[4/3]"
+        compact ? "py-8" : "py-10 lg:aspect-[4/3] lg:py-0"
       } ${over ? "bg-black text-white" : "bg-neutral-100 hover:bg-neutral-200"} ${disabled ? "pointer-events-none opacity-50" : ""}`}
     >
       <input
@@ -49,7 +51,10 @@ export default function DropZone({
       />
       <span className="text-2xl font-light leading-none">+</span>
       <span className="text-xs">{label}</span>
-      <span className={`text-[11px] ${over ? "text-neutral-300" : "text-neutral-400"}`}>{hint}</span>
+      <span className={`text-[11px] ${over ? "text-neutral-300" : "text-neutral-500"}`}>
+        {dragHint && <span className="pointer-coarse:hidden">{dragHint} · </span>}
+        {hint}
+      </span>
     </label>
   )
 }

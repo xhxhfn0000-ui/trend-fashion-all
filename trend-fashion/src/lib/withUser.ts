@@ -4,18 +4,21 @@ import { keysOf, runWithKeys } from '@/lib/apiKeys'
 
 type Handler = (request: NextRequest, user: SessionUser) => Promise<Response> | Response
 
-// 요청에 적힌 userId가 로그인한 사람과 같은지. 다른 사람의 것을 읽거나 고칠 수 없게 한다.
+// 요청에 적힌 userId가 로그인한 사람과 같은지. 다른 사람의 것을 요청하면 거절한다.
+// (각 API도 요청의 userId는 쓰지 않고 로그인한 user.id만 쓴다)
 async function isOwn(request: NextRequest, userId: string): Promise<boolean> {
   if (request.nextUrl.searchParams.getAll('userId').some((v) => v !== userId)) return false
   if (request.method === 'GET' || request.method === 'HEAD' || !request.body) return true
-  const type = request.headers.get('content-type') ?? ''
   try {
-    if (/multipart\/form-data|x-www-form-urlencoded/i.test(type)) {
-      return (await request.clone().formData()).getAll('userId').every((v) => v === userId)
-    }
     const text = await request.clone().text()
     if (!text) return true
-    const body: unknown = JSON.parse(text)
+    // 보내는 쪽이 적은 형식 표시(Content-Type)는 믿지 않는다. 내용이 JSON이면 JSON으로, 아니면 양식으로 확인한다.
+    let body: unknown
+    try {
+      body = JSON.parse(text)
+    } catch {
+      return (await request.clone().formData()).getAll('userId').every((v) => v === userId)
+    }
     const given = body && typeof body === 'object' ? (body as Record<string, unknown>).userId : undefined
     return given === undefined || given === userId
   } catch {

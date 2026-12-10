@@ -59,7 +59,7 @@ export default function LookGrid({
                 {look.favorite && <span>★</span>}
                 <EditableName name={look.name} className="line-clamp-2" onSave={(name) => onRename(look.id, name)} />
               </div>
-              {look.disliked && <span className="text-[11px] text-neutral-400">싫어하는 코디</span>}
+              {look.disliked && <span className="text-[11px] text-neutral-500">싫어하는 코디</span>}
             </li>
           )
         })}
@@ -167,7 +167,7 @@ function LookDialog({
                 <li key={n} className="grid grid-cols-[3.5rem_1fr_auto] items-center gap-3 border-b border-neutral-200 py-3">
                   <span>{item.slot}</span>
                   <span>
-                    {item.brand && <span className="block text-neutral-400">{item.brand}</span>}
+                    {item.brand && <span className="block text-neutral-500">{item.brand}</span>}
                     {item.alias ?? item.description}
                   </span>
                   <button
@@ -188,7 +188,7 @@ function LookDialog({
           </ul>
           {error && <p className="text-xs text-red-600">{error}</p>}
 
-          <p className="text-[11px] text-neutral-400">{look.keywords.split(",").filter(Boolean).join(" / ")}</p>
+          <p className="text-[11px] text-neutral-500">{look.keywords.split(",").filter(Boolean).join(" / ")}</p>
           <DeleteButton
             label={`${look.name} 삭제`}
             warning={items.some((i) => i.owned) ? "삭제하면 옷장에 넣은 옷도 사라져요. 삭제할까요?" : undefined}

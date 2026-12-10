@@ -1,5 +1,5 @@
 // 같은 옷을 다시 캡처해서 올렸을 때, 새로 저장하지 않고 기존 기록을 찾기 위한 비교.
-import { UNKNOWN_SOURCE } from '@/lib/sources'
+import { RECOMMEND_SOURCE, UNKNOWN_SOURCE } from '@/lib/sources'
 
 type Comparable = { brandName: string; productName: string; color: string | null; source: string }
 
@@ -58,7 +58,9 @@ function similarity(a: string, b: string): number {
 }
 
 export function isSamePurchase(a: Comparable, b: Comparable): boolean {
-  if (a.source !== b.source && a.source !== UNKNOWN_SOURCE && b.source !== UNKNOWN_SOURCE) return false
+  // 쇼핑몰을 모르는 기록(추천에서 담은 것 포함)은 어느 쇼핑몰의 것과도 비교한다.
+  const anyStore = (s: string) => s === UNKNOWN_SOURCE || s === RECOMMEND_SOURCE
+  if (a.source !== b.source && !anyStore(a.source) && !anyStore(b.source)) return false
   const { name: nameA, color: colorA } = split(a)
   const { name: nameB, color: colorB } = split(b)
   if (colorA && colorB && colorA !== colorB) return false

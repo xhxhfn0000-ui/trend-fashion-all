@@ -2,7 +2,7 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
-// 계정에 저장하는 API 키를 암호화한다. 푸는 열쇠는 DB가 아니라 APP_SECRET이나 storage/app-secret에 둔다.
+// 계정에 저장하는 API 키를 암호화한다. 푸는 열쇠는 DB가 아니라 APP_SECRET(배포)이나 storage/app-secret(이 컴퓨터)에 둔다.
 // (DB 백업만 새어 나가서는 키를 볼 수 없다)
 
 const FILE = path.join(process.env.STORAGE_DIR ?? path.join(process.cwd(), 'storage'), 'app-secret')
@@ -11,6 +11,8 @@ let cached: Buffer | null = null
 function secret(): Buffer {
   if (cached) return cached
   let text = process.env.APP_SECRET ?? ''
+  // Vercel은 파일이 남지 않아서 열쇠를 꼭 환경 변수로 넣어야 한다. (매번 새로 만들면 저장한 키를 못 푼다)
+  if (!text && process.env.VERCEL) throw new Error('APP_SECRET이 없어요. Vercel 환경 변수에 넣어 주세요.')
   if (!text) {
     try {
       text = readFileSync(FILE, 'utf8').trim()
