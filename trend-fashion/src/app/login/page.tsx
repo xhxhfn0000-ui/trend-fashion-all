@@ -4,6 +4,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect } from "react"
 import AccountForm from "../AccountForm"
+import Intro from "../Intro"
 
 export default function LoginPage() {
   const router = useRouter()
@@ -23,6 +24,8 @@ export default function LoginPage() {
   }, [router])
 
   return (
+    <>
+    <Intro />
     <AccountForm
       title="로그인"
       intro="아이디와 비밀번호를 넣으면 내 옷장과 추천을 이어서 볼 수 있어요."
@@ -40,5 +43,6 @@ export default function LoginPage() {
         </Link>
       </p>
     </AccountForm>
+    </>
   )
 }
