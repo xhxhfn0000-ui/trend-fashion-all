@@ -2,51 +2,26 @@
 
 import Link from "next/link"
 import { useEffect, useRef, useState } from "react"
-import { useMe } from "../Account"
 import CoreTile from "../CoreTile"
 import EditableName from "../EditableName"
 import { ReactionsProvider, WornButton } from "../Reactions"
-import { coreLabel, type OutfitSet, type WornStyle } from "@/lib/wardrobeTypes"
+import { coreLabel, type OutfitSet } from "@/lib/wardrobeTypes"
 
-type Style = { userId: string; style: WornStyle | null; error: string | null }
-
-// 옷장 맨 위: 내가 저장한 코디(CORE)를 옆으로 넘겨 보고, 그 코디들로 정리한 내 스타일을 펼쳐 본다.
+// 옷장 맨 위: 내가 저장한 코디(CORE)를 모아 본다.
 export default function CoreSection({
   userId,
   sets: unsorted,
   onChanged,
+  grid,
 }: {
   userId: string
   sets: OutfitSet[]
   onChanged: () => Promise<void>
+  grid: string // 옷 목록과 같은 칸 수
 }) {
-  const { me } = useMe()
-  const [style, setStyle] = useState<Style | null>(null)
   const [openId, setOpenId] = useState<string | null>(null)
   const sets = [...unsorted].sort((a, b) => b.coreNo - a.coreNo)
   const opened = sets.find((s) => s.id === openId) ?? null
-  // 코디가 늘거나 빠지거나 좋아함이 바뀌면 스타일을 다시 묻는다.
-  const signature = sets.map((s) => `${s.id}:${s.favorite}:${s.disliked}`).join()
-
-  useEffect(() => {
-    if (!userId || !signature) return
-    let ignore = false
-    async function ask() {
-      const res = await fetch("/api/wardrobe/style", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId }),
-      }).catch(() => null)
-      const body = res ? await res.json().catch(() => ({})) : {}
-      if (!ignore) {
-        setStyle({ userId, style: body.style ?? null, error: res?.ok ? null : (body.error ?? "스타일을 정리하지 못했어요.") })
-      }
-    }
-    ask()
-    return () => {
-      ignore = true
-    }
-  }, [userId, signature])
 
   async function rename(id: string, name: string) {
     const res = await fetch("/api/wardrobe/sets", {
@@ -58,8 +33,6 @@ export default function CoreSection({
     await onChanged()
   }
 
-  const mine = style?.userId === userId ? style : null
-
   return (
     <section id="core" className="flex scroll-mt-20 flex-col gap-4">
       <h2 className="text-sm font-semibold tracking-wide">
@@ -70,9 +43,9 @@ export default function CoreSection({
         <p className="text-sm text-neutral-500">아직 저장한 코디가 없어요. 아래에서 옷을 골라 CORE:01을 만들어 보세요.</p>
       ) : (
         <>
-          <ul className="flex snap-x gap-4 overflow-x-auto p-1 pb-3">
+          <ul className={`grid ${grid}`}>
             {sets.map((s) => (
-              <li key={s.id} className="w-36 shrink-0 snap-start sm:w-44 xl:w-52">
+              <li key={s.id}>
                 <button onClick={() => setOpenId(s.id)} aria-label={`${coreLabel(s.coreNo)} 크게 보기`} className="group block w-full text-left">
                   <CoreTile set={s} />
                 </button>
@@ -84,38 +57,6 @@ export default function CoreSection({
               </li>
             ))}
           </ul>
-
-          <details className="text-sm">
-            <summary className="py-1 text-xs font-semibold tracking-wide pointer-coarse:py-3">
-              MY STYLE
-            </summary>
-            <div className="pt-3">
-              {!mine ? (
-                <p className="text-neutral-500">스타일을 정리하는 중...</p>
-              ) : mine.error && me?.gemini === false ? (
-                <p className="text-neutral-600">
-                  AI를 연결하면 내가 입는 스타일을 정리해요.{" "}
-                  <Link href="/settings" className="border-b border-black text-black">
-                    연결하기
-                  </Link>
-                </p>
-              ) : mine.error ? (
-                <p className="text-red-600">{mine.error}</p>
-              ) : mine.style ? (
-                <div className="flex max-w-2xl flex-col gap-4">
-                  <p className="leading-relaxed">{mine.style.summary}</p>
-                  <ul className="flex flex-col gap-1 text-xs text-neutral-500">
-                    {mine.style.habits.map((h) => (
-                      <li key={h}>— {h}</li>
-                    ))}
-                  </ul>
-                  <p className="text-xs">{mine.style.keywords.join(" / ")}</p>
-                </div>
-              ) : (
-                <p className="text-neutral-500">좋아하는 코디를 저장하면 내가 입는 스타일을 정리해요.</p>
-              )}
-            </div>
-          </details>
         </>
       )}
 
