@@ -52,6 +52,7 @@ const errorText = async (res: Response) => {
 // 내 옷장: 가진 옷을 종류별로 보고, 골라서 내가 입는 코디를 CORE로 저장한다.
 export default function Wardrobe({ userId }: { userId: string }) {
   const [data, setData] = useState<Data | null>(null)
+  const [tab, setTab] = useState<"clothes" | "core">("clothes")
   const [filter, setFilter] = useState<WardrobeSlot | null>(null)
   const [picked, setPicked] = useState<string[]>([])
   const [note, setNote] = useState("")
@@ -206,10 +207,20 @@ export default function Wardrobe({ userId }: { userId: string }) {
       )}
 
       <div className="flex items-center justify-between gap-4">
-        <h2 className="text-sm font-semibold tracking-wide">
-          CLOTHES
-        </h2>
-        {shown.length > 0 && (
+        <div className="flex gap-5 text-sm font-semibold tracking-wide" role="tablist" aria-label="옷장 보기">
+          {(["clothes", "core"] as const).map((t) => (
+            <button
+              key={t}
+              role="tab"
+              aria-selected={tab === t}
+              onClick={() => setTab(t)}
+              className={`pb-0.5 pointer-coarse:min-h-10 ${tab === t ? "border-b border-black text-black" : "text-neutral-400 hover:text-black"}`}
+            >
+              {t === "clothes" ? "CLOTHES" : "CORE"}
+            </button>
+          ))}
+        </div>
+        {(tab === "core" ? (mine?.sets.length ?? 0) > 0 : shown.length > 0) && (
         <div className="flex items-center gap-2 text-xs" role="group" aria-label="사진 크기">
           <span className="hidden text-neutral-500 lg:inline">사진 크기</span>
           <div className="flex items-center">
@@ -232,6 +243,8 @@ export default function Wardrobe({ userId }: { userId: string }) {
         )}
       </div>
 
+      {tab === "clothes" && (
+        <>
       {mine && (
         <div className="flex justify-between gap-x-3 overflow-x-auto whitespace-nowrap pb-1 text-[11px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:justify-start lg:gap-x-6 lg:text-xs" role="group" aria-label="종류">
           {[null, ...slots].map((s) => {
@@ -279,11 +292,13 @@ export default function Wardrobe({ userId }: { userId: string }) {
           CORE에 자주 빠지는 종류: {mine.missing.map((m) => `${m.slot} (${m.total}개 중 ${m.missing}개)`).join(", ")}
         </p>
       )}
+        </>
+      )}
 
-      {mine && (clothes.length > 0 || mine.sets.length > 0) && <CoreSection userId={userId} sets={mine.sets} onChanged={load} />}
+      {tab === "core" && mine && (clothes.length > 0 || mine.sets.length > 0) && <CoreSection userId={userId} sets={mine.sets} onChanged={load} grid={SIZES.find((s) => s.key === size)!.grid} />}
       {message?.error && <p className="text-sm text-red-600">{message.text}</p>}
 
-      {pickedClothes.length > 0 && (
+      {tab === "clothes" && pickedClothes.length > 0 && (
         <div className="sticky bottom-0 -mx-5 flex flex-col gap-3 border-t border-black bg-white px-5 py-5 lg:mx-0 lg:px-0">
           <div className="flex items-baseline justify-between gap-4">
             <h2 className="text-lg font-semibold tracking-wide">{coreLabel(nextNo)}</h2>
