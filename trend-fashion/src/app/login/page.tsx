@@ -28,7 +28,7 @@ export default function LoginPage() {
     <Intro />
     <AccountForm
       title="로그인"
-      intro="아이디와 비밀번호를 넣으면 내 옷장과 추천을 이어서 볼 수 있어요."
+      intro=""
       fields={[
         { name: "loginId", label: "아이디", autoComplete: "username" },
         { name: "password", label: "비밀번호", type: "password", autoComplete: "current-password" },

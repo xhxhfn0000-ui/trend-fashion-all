@@ -61,18 +61,33 @@ export default function AccountForm({
   }
 
   const body = (
-    <div className={`mx-auto flex max-w-sm flex-col gap-8 py-16 ${dark ? "px-5 text-[#ece4d6]" : ""}`}>
-      <p className="font-logo text-3xl leading-none">TREND FASHION</p>
-      <div className="flex flex-col gap-2">
-        <h1 className="text-xl font-semibold">{title}</h1>
-        <p className={`text-sm leading-relaxed ${dark ? "text-[#ece4d6]/70" : "text-neutral-500"}`}>{intro}</p>
+    <div className={`mx-auto flex max-w-sm flex-col gap-8 ${dark ? "relative px-5 pb-16 pt-[34dvh] text-[#ece4d6]" : "py-16"}`}>
+      {dark && (
+        <>
+          {/* 시작 화면과 같은 사진을 위에 깔고 아래로 갈수록 바탕색에 녹인다(사진은 AI 생성: 상업 이용 약관 확인 필요) */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-[-1.25rem] top-0 h-[52dvh] sm:inset-x-0"
+            style={{
+              background: "linear-gradient(to bottom, rgba(23,23,23,.15) 0%, rgba(23,23,23,.35) 45%, #171717 100%), url(/intro-bg2.webp) 50% 18% / cover no-repeat",
+            }}
+          />
+          <p aria-hidden="true" className="absolute left-5 top-[calc(34dvh-6.4rem)] select-none whitespace-nowrap text-[5.6rem] leading-[0.95] text-[#ece4d6]" style={{ fontFamily: "var(--font-anton), sans-serif", transform: "scaleX(0.8)", transformOrigin: "left" }}>
+            STEP IN
+          </p>
+        </>
+      )}
+      <p className={`font-logo leading-none ${dark ? "absolute left-5 top-6 text-xl" : "text-3xl"}`}>TREND FASHION</p>
+      <div className="relative flex flex-col gap-2">
+        <h1 className={`font-semibold ${dark ? "relative text-lg" : "text-xl"}`}>{title}</h1>
+        {intro && <p className={`text-sm leading-relaxed ${dark ? "text-[#ece4d6]/70" : "text-neutral-500"}`}>{intro}</p>}
       </div>
       <form
         onSubmit={(e) => {
           e.preventDefault()
           submit()
         }}
-        className="flex flex-col gap-5"
+        className="relative flex flex-col gap-5"
       >
         {fields.map((f) => (
           <label key={f.name} className={`flex flex-col gap-1 text-xs ${dark ? "text-[#ece4d6]/70" : "text-neutral-500"}`}>
@@ -94,7 +109,7 @@ export default function AccountForm({
         </button>
         {error && <p className={`text-xs ${dark ? "text-red-400" : "text-red-600"}`}>{error}</p>}
       </form>
-      {children}
+      {dark ? <div className="relative">{children}</div> : children}
     </div>
   )
   if (!dark) return body
