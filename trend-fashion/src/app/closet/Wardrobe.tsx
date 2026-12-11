@@ -30,8 +30,10 @@ const SLOT_EN: Record<WardrobeSlot, string> = {
   액세서리: "ACC",
   기타: "ETC",
 }
+// 모자·가방·액세서리는 ACC 탭 하나로 묶어서 보여준다.
+const ACC_GROUP: WardrobeSlot[] = ["모자", "가방", "액세서리"]
+const inTab = (slot: WardrobeSlot, tab: WardrobeSlot) => (tab === "액세서리" ? ACC_GROUP.includes(slot) : slot === tab)
 // 빈 칸이어도 보여줄 기본 종류
-const ALWAYS: WardrobeSlot[] = ["아우터", "상의", "하의", "신발", "모자", "가방", "액세서리"]
 
 // 옷 사진 크기: 한 줄에 몇 벌을 놓을지로 정한다. '보통'은 쇼핑몰 목록과 비슷한 크기.
 const SIZES = [
@@ -108,8 +110,9 @@ export default function Wardrobe({ userId }: { userId: string }) {
   const clothes = mine?.clothes ?? []
   const pickedClothes = picked.flatMap((key) => clothes.find((c) => c.key === key) ?? [])
   const nextNo = Math.max(0, ...(mine?.sets ?? []).map((s) => s.coreNo)) + 1
-  const slots = WARDROBE_SLOTS.filter((s) => ALWAYS.includes(s) || clothes.some((c) => c.slot === s))
-  const shown = filter ? clothes.filter((c) => c.slot === filter) : clothes
+  // 옷이 없는 종류는 숨긴다(지금 고른 종류는 남겨서 돌아갈 수 있게).
+  const slots = WARDROBE_SLOTS.filter((s) => s !== "모자" && s !== "가방" && (s === filter || clothes.some((c) => inTab(c.slot, s))))
+  const shown = filter ? clothes.filter((c) => inTab(c.slot, filter)) : clothes
 
   function toggle(key: string) {
     setMessage(null)
@@ -170,17 +173,6 @@ export default function Wardrobe({ userId }: { userId: string }) {
       true
     )
 
-  const move = (key: string, slot: string) =>
-    run(
-      () =>
-        fetch("/api/wardrobe", {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ userId, key, slot }),
-        }),
-      () => null
-    )
-
   async function rename(key: string, name: string) {
     const res = await fetch("/api/wardrobe", {
       method: "PATCH",
@@ -213,26 +205,50 @@ export default function Wardrobe({ userId }: { userId: string }) {
         </p>
       )}
 
-      <h2 className="text-sm font-semibold tracking-wide">
-        CLOTHES
-      </h2>
+      <div className="flex items-center justify-between gap-4">
+        <h2 className="text-sm font-semibold tracking-wide">
+          CLOTHES
+        </h2>
+        {shown.length > 0 && (
+        <div className="flex items-center gap-2 text-xs" role="group" aria-label="사진 크기">
+          <span className="hidden text-neutral-500 lg:inline">사진 크기</span>
+          <div className="flex items-center">
+            {SIZES.map((s) => (
+              <button
+                key={s.key}
+                onClick={() => changeSize(s.key)}
+                aria-pressed={size === s.key}
+                aria-label={`사진 ${s.label}`}
+                title={s.label}
+                className={`px-2 font-logo text-base leading-[1.4] tracking-[0.2em] pointer-coarse:min-h-6 ${
+                  size === s.key ? "text-black" : "text-neutral-400 hover:text-black"
+                }`}
+              >
+                {"•".repeat(SIZES.indexOf(s) + 1)}
+              </button>
+            ))}
+          </div>
+        </div>
+        )}
+      </div>
 
       {mine && (
-        <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs" role="group" aria-label="종류">
+        <div className="flex justify-between gap-x-3 overflow-x-auto whitespace-nowrap pb-1 text-[11px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:justify-start lg:gap-x-6 lg:text-xs" role="group" aria-label="종류">
           {[null, ...slots].map((s) => {
-            const count = s ? clothes.filter((c) => c.slot === s).length : clothes.length
+            const count = s ? clothes.filter((c) => inTab(c.slot, s)).length : clothes.length
             return (
               <button
                 key={s ?? "all"}
                 onClick={() => setFilter(s)}
                 aria-pressed={filter === s}
                 title={s ?? "전체"}
-                className={`tracking-wide pointer-coarse:min-h-10 pointer-coarse:min-w-10 ${
-                  filter === s ? "text-black" : count === 0 ? "text-neutral-500" : "text-neutral-700 hover:text-black"
+                className={`shrink-0 tracking-wide pointer-coarse:min-h-10 ${
+                  filter === s ? "text-black" : "text-neutral-500 hover:text-black"
                 }`}
               >
                 <span className={`pb-0.5 ${filter === s ? "border-b border-black" : ""}`}>
-                  {s ? SLOT_EN[s] : "ALL"}({count})
+                  {s ? SLOT_EN[s] : "ALL"}
+                  <sup className="ml-1 text-[10px] opacity-60">{count}</sup>
                 </span>
               </button>
             )
@@ -240,28 +256,8 @@ export default function Wardrobe({ userId }: { userId: string }) {
         </div>
       )}
 
-      {shown.length > 0 && (
-        <div className="-my-3 flex items-center justify-end gap-2 text-xs" role="group" aria-label="사진 크기">
-          <span className="text-neutral-500">사진 크기</span>
-          <div className="flex">
-            {SIZES.map((s) => (
-              <button
-                key={s.key}
-                onClick={() => changeSize(s.key)}
-                aria-pressed={size === s.key}
-                className={`-ml-px border px-3 py-1.5 pointer-coarse:min-h-10 ${
-                  size === s.key ? "relative border-black bg-black text-white" : "border-neutral-300 hover:text-black"
-                }`}
-              >
-                {s.label}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
       {mine && shown.length === 0 && (
-        <p className="py-10 text-sm text-neutral-500">{filter ? `${filter}가 아직 없어요.` : "옷장이 비어 있어요."}</p>
+        <p className="py-10 text-sm text-neutral-500">{filter ? `${filter === "액세서리" ? "모자·가방·액세서리" : filter}가 아직 없어요.` : "옷장이 비어 있어요."}</p>
       )}
       <ul className={`grid ${SIZES.find((s) => s.key === size)!.grid}`}>
         {shown.map((c) => (
@@ -271,7 +267,6 @@ export default function Wardrobe({ userId }: { userId: string }) {
             picked={pickedClothes.some((p) => p.key === c.key)}
             disabled={busy}
             onToggle={() => toggle(c.key)}
-            onMove={(to) => move(c.key, to)}
             onRename={(name) => rename(c.key, name)}
             coreCount={(mine?.sets ?? []).filter((s) => s.items.some((i) => i.key === c.key)).length}
             onRemove={() => remove(c)}
@@ -328,7 +323,6 @@ function ClothCard({
   picked,
   disabled,
   onToggle,
-  onMove,
   onRename,
   coreCount,
   onRemove,
@@ -337,7 +331,6 @@ function ClothCard({
   picked: boolean
   disabled: boolean
   onToggle: () => void
-  onMove: (slot: string) => void
   onRename: (name: string) => Promise<void>
   coreCount: number // 이 옷이 들어 있는 CORE 수
   onRemove: () => Promise<void>
@@ -376,17 +369,6 @@ function ClothCard({
         {cloth.brand && <span className="text-neutral-500">{cloth.brand}</span>}
         <EditableName name={cloth.name} original={cloth.original} className="line-clamp-2" onSave={onRename} />
         <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <select
-            value={cloth.slot}
-            onChange={(e) => onMove(e.target.value)}
-            disabled={disabled || removing}
-            aria-label={`${cloth.name} 종류 바꾸기`}
-            className="border border-neutral-300 bg-white px-2 py-1 text-[11px] text-neutral-600 pointer-coarse:min-h-10"
-          >
-            {WARDROBE_SLOTS.map((s) => (
-              <option key={s}>{s}</option>
-            ))}
-          </select>
           {!confirming && (
             <button
               onClick={() => setConfirming(true)}

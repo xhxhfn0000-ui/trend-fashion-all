@@ -9,7 +9,7 @@ export default function ClosetPage() {
   return (
     <div className="flex flex-col gap-8">
       <div className="flex items-baseline justify-between gap-4">
-        <h1 className="font-[family-name:var(--font-anton)] text-5xl leading-none tracking-wide lg:text-6xl">
+        <h1 className="font-logo text-5xl leading-none lg:text-6xl">
           CLOSET
         </h1>
         <UserSelect users={users} value={userId} onChange={setUserId} />

@@ -25,7 +25,7 @@ export default function Nav() {
 
   return (
     <>
-      <header className="sticky top-0 z-20 flex items-center justify-between bg-[#171717] px-5 py-4 text-[#ece4d6] lg:hidden">
+      <header className="sticky top-0 z-20 flex items-center justify-between bg-white px-5 py-4 lg:hidden">
         <button
           onClick={() => setOpen(!open)}
           aria-expanded={open}
@@ -43,7 +43,7 @@ export default function Nav() {
       <nav
         id="menu"
         aria-label="메뉴"
-        className={`${open ? "fixed inset-x-0 bottom-0 top-13 z-20 flex" : "hidden"} flex-col gap-10 overflow-y-auto bg-[#171717] px-5 py-8 text-[#ece4d6] lg:fixed lg:inset-y-0 lg:left-0 lg:top-0 lg:flex lg:w-52 lg:px-8 lg:py-8`}
+        className={`${open ? "fixed inset-x-0 bottom-0 top-13 z-20 flex" : "hidden"} flex-col gap-10 overflow-y-auto bg-white px-5 py-8 lg:fixed lg:inset-y-0 lg:left-0 lg:top-0 lg:flex lg:w-52 lg:px-8 lg:py-8`}
       >
         <Link href="/closet" className="hidden font-logo text-2xl leading-none lg:block">
           TREND
@@ -61,11 +61,11 @@ export default function Nav() {
                   aria-current={on ? "page" : undefined}
                   className="group inline-flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-base lg:text-[13px]"
                 >
-                  <span className={`font-medium tracking-wide ${on ? "border-b border-[#ece4d6]" : "group-hover:border-b group-hover:border-[#ece4d6]/60"}`}>
+                  <span className={`font-medium tracking-wide ${on ? "border-b border-black" : "group-hover:border-b group-hover:border-black"}`}>
                     {m.label}
                   </span>
                   {/* 옆에 다 들어가지 않는 긴 설명은 통째로 아래 줄에 내려간다. 줄은 가운뎃점에서만 바꾼다. */}
-                  <span className="break-keep text-[11px] leading-relaxed text-[#ece4d6]/60 lg:hidden lg:group-hover:inline">
+                  <span className="break-keep text-[11px] leading-relaxed text-neutral-500 lg:hidden lg:group-hover:inline">
                     {m.ko.split("·").map((word, n) => (
                       <Fragment key={word}>
                         {n > 0 && (
@@ -89,7 +89,7 @@ export default function Nav() {
           aria-current={pathname === "/settings" ? "page" : undefined}
           title="설정 · AI 연결·비밀번호"
           className={`-ml-2.5 mt-auto flex size-11 shrink-0 items-center justify-center border ${
-            pathname === "/settings" ? "border-[#ece4d6] bg-[#ece4d6] text-[#171717]" : "border-transparent hover:border-[#ece4d6]/60"
+            pathname === "/settings" ? "border-black bg-black text-white" : "border-transparent hover:border-black"
           }`}
         >
           <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden="true">
