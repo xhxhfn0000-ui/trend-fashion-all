@@ -207,14 +207,13 @@ export default function Wardrobe({ userId }: { userId: string }) {
 
   return (
     <div className="flex flex-col gap-8">
-      {mine && (clothes.length > 0 || mine.sets.length > 0) && <CoreSection userId={userId} sets={mine.sets} onChanged={load} />}
       {message && !message.error && (
         <p role="status" className="border-y border-black py-2.5 text-sm">
           {message.text}
         </p>
       )}
 
-      <h2 className="border-t border-neutral-200 pt-6 text-sm font-semibold tracking-wide">
+      <h2 className="text-sm font-semibold tracking-wide">
         CLOTHES
       </h2>
 
@@ -286,6 +285,7 @@ export default function Wardrobe({ userId }: { userId: string }) {
         </p>
       )}
 
+      {mine && (clothes.length > 0 || mine.sets.length > 0) && <CoreSection userId={userId} sets={mine.sets} onChanged={load} />}
       {message?.error && <p className="text-sm text-red-600">{message.text}</p>}
 
       {pickedClothes.length > 0 && (
