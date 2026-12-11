@@ -24,9 +24,6 @@ export default function BrandPicker({
       <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
         <h2 className="text-sm font-semibold tracking-wide">
           BRAND<sup className="ml-1 text-[11px] font-normal">{brands.length}</sup>
-          <span className="ml-3 text-xs font-normal text-neutral-500">
-            좋아하는 브랜드 · 최대 {MAX_PICKED_BRANDS}개 · 고르면 그 안의 제품과 다른 브랜드 제품을 나눠 보여줘요
-          </span>
         </h2>
         {picked.length > 0 && (
           <button onClick={onClear} disabled={disabled} className="hover:text-neutral-500">

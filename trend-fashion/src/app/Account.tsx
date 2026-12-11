@@ -1,6 +1,5 @@
 "use client"
 
-import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react"
 import { PUBLIC_PAGES } from "@/lib/sessionCookie"
@@ -49,19 +48,4 @@ export async function logout() {
   // 화면에 남은 이전 사람의 정보가 없게 처음부터 다시 연다.
   // eslint-disable-next-line @next/next/no-location-assign-relative-destination
   window.location.href = "/login"
-}
-
-// 키를 등록하지 않은 계정에 보여주는 안내. 추천과 설정 화면은 화면 안에서 직접 알린다.
-export function KeyNotice() {
-  const { me } = useMe()
-  const pathname = usePathname()
-  if (!me || me.gemini || pathname === "/settings" || pathname === "/recommend" || pathname === "/closet") return null
-  return (
-    <p className="mb-6 flex items-center justify-between gap-4 border-y border-neutral-200 py-2.5 text-xs text-neutral-600">
-      <span>아직 AI가 연결되지 않았어요.</span>
-      <Link href="/settings" className="shrink-0 border-b border-black font-semibold text-black">
-        연결하기
-      </Link>
-    </p>
-  )
 }

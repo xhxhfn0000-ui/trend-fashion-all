@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Anton, Cormorant_Garamond, Noto_Sans_KR } from "next/font/google";
-import { AccountProvider, KeyNotice } from "./Account";
+import { AccountProvider } from "./Account";
 import Nav from "./Nav";
 import "./globals.css";
 
@@ -35,7 +35,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <AccountProvider>
           <Nav />
           <main className="px-5 pb-24 pt-6 lg:ml-52 lg:px-10 lg:pt-10">
-            <KeyNotice />
             {children}
           </main>
         </AccountProvider>

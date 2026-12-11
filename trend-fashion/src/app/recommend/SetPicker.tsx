@@ -25,7 +25,6 @@ export default function SetPicker({
       <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
         <h2 className="text-sm font-semibold tracking-wide">
           CORE<sup className="ml-1 text-[11px] font-normal">{sets.length}</sup>
-          <span className="ml-3 text-xs font-normal text-neutral-500">내 코디 · 최대 {MAX_PICKED_SETS}개</span>
         </h2>
         {picked.length > 0 && (
           <button onClick={onClear} disabled={disabled} className="hover:text-neutral-500">

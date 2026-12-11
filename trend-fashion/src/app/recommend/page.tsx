@@ -174,6 +174,15 @@ async function fetchSavedIds(userId: string): Promise<Record<string, string>> {
   }
 }
 
+// 시즌·성별 선택칸. 기본 화살표는 칸 오른쪽 끝에 붙어 삐져나와 보여서, 직접 그린 화살표를 안쪽에 둔다.
+const SELECT_CLASS = "appearance-none border border-neutral-300 bg-white bg-no-repeat py-1.5 pl-3 pr-8 text-sm"
+const SELECT_STYLE = {
+  backgroundImage:
+    "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23171717' stroke-width='1.3'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E\")",
+  backgroundPosition: "right 0.6rem center",
+  backgroundSize: "0.7rem",
+}
+
 export default function RecommendPage() {
   const { me } = useMe()
   const noKey = me?.gemini === false // AI를 연결하지 않았으면 연결하러 가는 버튼을 보여준다
@@ -319,14 +328,10 @@ export default function RecommendPage() {
   const buttonText = chosen.length > 0 ? `고른 ${chosen.join(" + ")}${pickedBrands.length > 0 ? "로" : "만 보고"} 추천 받기` : "전부 보고 추천 받기"
 
   return (
-    <div className="flex flex-col gap-10">
-      <h1 className="text-xs">
-        RECOMMEND <span className="ml-2 text-neutral-500">추천 받기</span>
+    <div className="flex min-h-[calc(100dvh-173px)] flex-col gap-10 lg:min-h-[calc(100dvh-136px)]">
+      <h1 className="font-logo text-xl leading-none lg:text-2xl">
+        RECOMMEND
       </h1>
-      <p className="max-w-2xl text-sm leading-relaxed text-neutral-600">
-        <b className="font-semibold text-black">고른 것만 보고 추천해요.</b> 여러 칸에서 함께 골라도 돼요. 아무것도 고르지 않으면
-        옷장·구매내역·코디·유튜브·인스타를 전부 봐요.
-      </p>
       <SetPicker
         sets={sets}
         picked={picked}
@@ -358,7 +363,7 @@ export default function RecommendPage() {
       />
 
       {/* 고를 것이 많아도 바로 누를 수 있게 화면 아래에 붙여 둔다. 진행 상황과 오류도 여기에서 보인다. */}
-      <div className="sticky bottom-0 z-10 -mx-5 flex flex-col gap-2 border-t border-black bg-white px-5 py-3 lg:-mx-10 lg:px-10 lg:py-4">
+      <div className="sticky bottom-0 z-10 -mx-5 -mb-24 mt-auto flex flex-col gap-2 border-t border-black bg-white px-5 py-3 lg:-mx-10 lg:px-10 lg:py-4">
         <div className="flex flex-wrap items-end gap-2 lg:gap-3">
           {users.length > 1 && (
             <div className="flex flex-col gap-1">
@@ -368,7 +373,8 @@ export default function RecommendPage() {
                 disabled={loading}
                 onChange={(e) => showUser(e.target.value)}
                 aria-label="사용자"
-                className="border border-neutral-300 px-2 py-1.5 text-sm"
+                className={SELECT_CLASS}
+              style={SELECT_STYLE}
               >
                 {users.map((u) => (
                   <option key={u.id} value={u.id}>
@@ -385,7 +391,8 @@ export default function RecommendPage() {
               value={season}
               onChange={(e) => setSeason(e.target.value)}
               aria-label="시즌"
-              className="border border-neutral-300 px-2 py-1.5 text-sm"
+              className={SELECT_CLASS}
+              style={SELECT_STYLE}
             >
               {SEASONS.map((s) => (
                 <option key={s.key} value={s.key}>
@@ -401,7 +408,8 @@ export default function RecommendPage() {
               value={gender}
               onChange={(e) => setGender(e.target.value)}
               aria-label="새 제품"
-              className="border border-neutral-300 px-2 py-1.5 text-sm"
+              className={SELECT_CLASS}
+              style={SELECT_STYLE}
             >
               {GENDERS.map((g) => (
                 <option key={g.key} value={g.key}>

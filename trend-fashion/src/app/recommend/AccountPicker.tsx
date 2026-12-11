@@ -29,19 +29,20 @@ export default function AccountPicker({
   return (
     <section className="flex flex-col gap-5 border-t border-neutral-200 pt-6">
       {accounts.length === 0 ? (
-        <p className="text-xs leading-relaxed text-neutral-500">
-          유튜브·인스타를 등록하면 그 스타일도 참고해요.{" "}
-          <Link href="/inspirations?tab=youtube" className="border-b border-neutral-400">
-            REFERENCE에서 등록하기
-          </Link>
-        </p>
+        <>
+          <h2 className="text-sm font-semibold tracking-wide">
+            YOUTUBE<sup className="ml-1 text-[11px] font-normal">0</sup>
+          </h2>
+          <p className="text-xs text-neutral-500">
+            등록한 채널이 없어요.{" "}
+            <Link href="/inspirations?tab=youtube" className="border-b border-neutral-400">
+              REFERENCE에서 등록하기
+            </Link>
+          </p>
+        </>
       ) : (
         <>
-          <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
-            <p className="max-w-xl leading-relaxed text-neutral-500">
-              유튜브·인스타 · 최대 {MAX_PICKED_ACCOUNTS}개. CORE나 CLOSET과 함께 고르면 내 옷에 그 스타일을 더하고, 이것만 고르면
-              새 제품으로만 코디를 짜요.
-            </p>
+          <div className="flex flex-wrap items-baseline justify-end gap-2 text-xs">
             {picked.length > 0 && (
               <button onClick={onClear} disabled={disabled} className="hover:text-neutral-500">
                 모두 해제 ({picked.length})

@@ -44,8 +44,8 @@ export default function SavedPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-xs">
-        SAVED <span className="ml-2 text-neutral-500">저장한 추천</span>
+      <h1 className="font-logo text-2xl leading-none lg:text-3xl">
+        SAVED
       </h1>
       {users.length > 1 && (
         <select
