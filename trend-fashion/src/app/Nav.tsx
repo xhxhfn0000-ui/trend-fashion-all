@@ -30,7 +30,7 @@ export default function Nav() {
           onClick={() => setOpen(!open)}
           aria-expanded={open}
           aria-controls="menu"
-          className="w-16 text-left text-xs tracking-wide"
+          className="-my-3 w-16 py-3 text-left text-xs tracking-wide"
         >
           {open ? "CLOSE" : "MENU"}
         </button>

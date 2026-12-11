@@ -55,7 +55,7 @@ export async function logout() {
 export function KeyNotice() {
   const { me } = useMe()
   const pathname = usePathname()
-  if (!me || me.gemini || pathname === "/settings" || pathname === "/recommend") return null
+  if (!me || me.gemini || pathname === "/settings" || pathname === "/recommend" || pathname === "/closet") return null
   return (
     <p className="mb-6 flex items-center justify-between gap-4 border-y border-neutral-200 py-2.5 text-xs text-neutral-600">
       <span>아직 AI가 연결되지 않았어요.</span>
