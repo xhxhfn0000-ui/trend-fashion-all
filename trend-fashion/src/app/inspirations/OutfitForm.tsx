@@ -134,10 +134,10 @@ export default function OutfitForm({ userId, onSaved }: { userId: string; onSave
         value={note}
         onChange={(e) => setNote(e.target.value)}
         maxLength={MAX_NOTE_LENGTH}
-        rows={3}
+        rows={1}
         aria-label="코디 설명"
-        placeholder={"A를 상의로, B를 하의로 입는 코디를 좋아해\n정말 좋아하는 코디야"}
-        className="border-b border-neutral-300 py-1.5 text-sm outline-none placeholder:text-neutral-500 focus:border-black"
+        placeholder="예) A는 상의, B는 하의로 입는 코디"
+        className="resize-none border-b border-neutral-300 py-1.5 text-sm outline-none placeholder:text-neutral-500 focus:border-black"
       />
       <FeelingButtons value={feeling} onChange={setFeeling} />
       <button

@@ -13,7 +13,7 @@ const KEY_SHAPE = /^[\w.-]{20,200}$/ // 서버가 받는 모양과 같다
 const cleanKey = (text: string) => text.replace(/\s+/g, "").replace(/^["'`“”‘’]+|["'`“”‘’]+$/g, "")
 
 export default function SettingsPage() {
-  const { me, reload } = useMe()
+  const { reload } = useMe()
   const [keys, setKeys] = useState<Keys | null>(null)
   const [youtubeOpen, setYoutubeOpen] = useState(false)
 
@@ -35,8 +35,8 @@ export default function SettingsPage() {
   return (
     <div className="flex max-w-2xl flex-col gap-12">
       <div className="flex items-baseline justify-between gap-4">
-        <h1 className="text-xs">
-          SETTINGS <span className="ml-2 text-neutral-500">{me?.name}</span>
+        <h1 className="font-logo text-lg leading-none lg:text-[22px]">
+          SETTINGS
         </h1>
         <button onClick={logout} className="text-xs pointer-coarse:min-h-10">
           <span className="border-b border-black">로그아웃</span>

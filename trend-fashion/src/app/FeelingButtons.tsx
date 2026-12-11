@@ -3,15 +3,16 @@
 export type Feeling = "like" | "favorite" | "dislike"
 
 const FEELINGS: { key: Feeling; label: string }[] = [
-  { key: "like", label: "좋아해요" },
   { key: "favorite", label: "★ 정말 좋아해요" },
+  { key: "like", label: "보통" },
   { key: "dislike", label: "싫어해요" },
 ]
 
-export default function FeelingButtons({ value, onChange }: { value: Feeling; onChange: (v: Feeling) => void }) {
+// withDislike=false 이면 '싫어해요'를 숨긴다(옷장 저장 막대처럼 좁은 곳).
+export default function FeelingButtons({ value, onChange, withDislike = true }: { value: Feeling; onChange: (v: Feeling) => void; withDislike?: boolean }) {
   return (
     <div className="flex flex-wrap gap-x-5 gap-y-2">
-      {FEELINGS.map((f) => (
+      {FEELINGS.filter((f) => withDislike || f.key !== "dislike").map((f) => (
         <button
           key={f.key}
           onClick={() => onChange(f.key)}

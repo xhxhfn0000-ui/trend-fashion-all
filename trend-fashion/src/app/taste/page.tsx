@@ -68,8 +68,8 @@ export default function TastePage() {
   return (
     <div className="flex flex-col gap-12">
       <div className="flex items-baseline justify-between gap-4">
-        <h1 className="text-xs">
-          MY TASTE <span className="ml-2 text-neutral-500">앱이 아는 내 취향</span>
+        <h1 className="font-logo text-lg leading-none lg:text-[22px]">
+          MY TASTE
         </h1>
         <UserSelect users={users} value={userId} onChange={setUserId} />
       </div>

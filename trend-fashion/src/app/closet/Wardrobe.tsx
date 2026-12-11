@@ -56,6 +56,7 @@ export default function Wardrobe({ userId }: { userId: string }) {
   const [filter, setFilter] = useState<WardrobeSlot | null>(null)
   const [picked, setPicked] = useState<string[]>([])
   const [note, setNote] = useState("")
+  const [noteOpen, setNoteOpen] = useState(false)
   const [feeling, setFeeling] = useState<Feeling>("like")
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null)
@@ -110,6 +111,16 @@ export default function Wardrobe({ userId }: { userId: string }) {
   const mine = data?.userId === userId ? data : null
   const clothes = mine?.clothes ?? []
   const pickedClothes = picked.flatMap((key) => clothes.find((c) => c.key === key) ?? [])
+  // 저장 막대가 부드럽게 닫히는 동안에도 마지막으로 고른 옷이 보이도록 기억해 둔다.
+  const [lastClothes, setLastClothes] = useState<typeof pickedClothes>([])
+  const pickedSig = pickedClothes.map((c) => c.key).join(",")
+  const [lastSig, setLastSig] = useState("")
+  if (pickedClothes.length > 0 && pickedSig !== lastSig) {
+    setLastSig(pickedSig)
+    setLastClothes(pickedClothes)
+  }
+  const barOpen = tab === "clothes" && pickedClothes.length > 0
+  const barClothes = pickedClothes.length > 0 ? pickedClothes : lastClothes
   const nextNo = Math.max(0, ...(mine?.sets ?? []).map((s) => s.coreNo)) + 1
   // 옷이 없는 종류는 숨긴다(지금 고른 종류는 남겨서 돌아갈 수 있게).
   const slots = WARDROBE_SLOTS.filter((s) => s !== "모자" && s !== "가방" && (s === filter || clothes.some((c) => inTab(c.slot, s))))
@@ -298,35 +309,58 @@ export default function Wardrobe({ userId }: { userId: string }) {
       {tab === "core" && mine && (clothes.length > 0 || mine.sets.length > 0) && <CoreSection userId={userId} sets={mine.sets} onChanged={load} grid={SIZES.find((s) => s.key === size)!.grid} />}
       {message?.error && <p className="text-sm text-red-600">{message.text}</p>}
 
-      {tab === "clothes" && pickedClothes.length > 0 && (
-        <div className="sticky bottom-0 -mx-5 flex flex-col gap-3 border-t border-black bg-white px-5 py-5 lg:mx-0 lg:px-0">
-          <div className="flex items-baseline justify-between gap-4">
-            <h2 className="text-lg font-semibold tracking-wide">{coreLabel(nextNo)}</h2>
-            <button onClick={() => setPicked([])} disabled={busy} className="text-xs text-neutral-500 hover:text-black">
-              모두 취소
+      {tab === "clothes" && (
+        <div
+          aria-hidden={!barOpen}
+          inert={!barOpen}
+          className={`sticky bottom-0 -mx-5 grid bg-white transition-[grid-template-rows,opacity,margin] duration-300 ease-out lg:mx-0 ${barOpen ? "-mb-24 grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}
+        >
+         <div className="min-h-0 overflow-hidden">
+          <div className="flex flex-col gap-2 border-t border-black px-5 py-3 lg:px-0">
+          <ul className="flex gap-1.5 overflow-x-auto" aria-label="고른 옷">
+            {barClothes.map((c) => (
+              <li key={c.key} className="w-9 shrink-0" title={c.name}>
+                <ClothPhoto url={c.photoUrl} name={c.name} />
+              </li>
+            ))}
+          </ul>
+          <div className="flex items-center gap-3">
+            <h2 className="text-sm font-semibold tracking-wide">{coreLabel(nextNo)}</h2>
+            <button
+              onClick={() => setNoteOpen((v) => !v)}
+              aria-expanded={noteOpen}
+              className="text-xs text-neutral-500 hover:text-black"
+            >
+              {noteOpen ? "− 메모·느낌" : "+ 메모·느낌"}
             </button>
-          </div>
-          <p className="text-xs text-neutral-500">{pickedClothes.map((c) => c.name).join(" + ")}</p>
-          <textarea
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            maxLength={MAX_NOTE_LENGTH}
-            rows={2}
-            disabled={busy}
-            aria-label="코디에 쓰는 글"
-            placeholder="글을 써도 돼요. 예) 주말에 자주 입어, 정말 좋아하는 코디야"
-            className="border-b border-neutral-300 py-1.5 text-sm outline-none focus:border-black"
-          />
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <FeelingButtons value={feeling} onChange={setFeeling} />
+            <button onClick={() => setPicked([])} disabled={busy} className="ml-auto text-xs text-neutral-500 hover:text-black">
+              취소
+            </button>
             <button
               onClick={saveSet}
               disabled={busy}
-              className="ml-auto bg-black px-8 py-3 text-xs font-medium tracking-wide text-white hover:bg-neutral-700 disabled:opacity-50"
+              className="bg-black px-5 py-2.5 text-xs font-medium tracking-wide text-white hover:bg-neutral-700 disabled:opacity-50"
             >
               {busy ? "저장 중..." : "코디 저장"}
             </button>
           </div>
+          {noteOpen && (
+            <>
+              <textarea
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                maxLength={MAX_NOTE_LENGTH}
+                rows={1}
+                disabled={busy}
+                aria-label="코디에 쓰는 글"
+                placeholder="메모 (예: 주말에 자주 입어)"
+                className="resize-none border-b border-neutral-300 py-1 text-sm outline-none focus:border-black"
+              />
+              <FeelingButtons value={feeling} onChange={setFeeling} withDislike={false} />
+            </>
+          )}
+          </div>
+         </div>
         </div>
       )}
     </div>

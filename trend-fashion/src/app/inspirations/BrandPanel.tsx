@@ -64,10 +64,6 @@ export default function BrandPanel({ userId, onCount }: { userId: string; onCoun
   return (
     <div className="grid gap-12 lg:grid-cols-[20rem_1fr] xl:gap-20">
       <div className="flex flex-col gap-5 lg:sticky lg:top-10 lg:self-start">
-        <p className="text-xs leading-relaxed text-neutral-500">
-          좋아하는 브랜드를 저장하면, 추천받을 때 골라서 그 브랜드 안의 제품을 따로 볼 수 있어요. 공식 홈페이지 주소를 넣으면
-          그곳의 제품도 읽어요. (자동 접속을 막아 둔 곳은 읽지 않아요)
-        </p>
         <form
           onSubmit={(e) => {
             e.preventDefault()
@@ -110,7 +106,7 @@ export default function BrandPanel({ userId, onCount }: { userId: string; onCoun
             value={website}
             onChange={(e) => setWebsite(e.target.value)}
             aria-label="공식 홈페이지 주소"
-            placeholder="공식 홈페이지 주소 (선택)"
+            placeholder="홈페이지 주소 (이름으로 안 되면 입력)"
             className={INPUT}
           />
           <button type="submit" disabled={!typed || !userId || busy !== null} className={SUBMIT}>

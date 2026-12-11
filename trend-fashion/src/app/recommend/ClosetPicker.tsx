@@ -28,7 +28,6 @@ export default function ClosetPicker({
       <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
         <h2 className="text-sm font-semibold tracking-wide">
           CLOSET<sup className="ml-1 text-[11px] font-normal">{clothes.length}</sup>
-          <span className="ml-3 text-xs font-normal text-neutral-500">내 옷장 · 고른 옷으로 코디를 짜요</span>
         </h2>
         <div className="flex gap-4">
           {clothes.length > 0 && !allPicked && (
