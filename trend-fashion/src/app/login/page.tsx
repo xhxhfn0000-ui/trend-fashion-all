@@ -35,10 +35,11 @@ export default function LoginPage() {
       ]}
       button="로그인"
       url="/api/auth/login"
+      dark
     >
-      <p className="text-xs text-neutral-500">
+      <p className="text-xs text-[#ece4d6]/70">
         초대 코드를 받았나요?{" "}
-        <Link href="/signup" className="border-b border-black text-black">
+        <Link href="/signup" className="border-b border-[#ece4d6] text-[#ece4d6]">
           가입하기
         </Link>
       </p>

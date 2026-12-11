@@ -7,6 +7,11 @@ export const FIELD =
 export const SUBMIT =
   "w-full bg-black py-3.5 text-xs font-medium tracking-wide text-white hover:bg-neutral-700 disabled:bg-neutral-200 disabled:text-neutral-400"
 
+const FIELD_DARK =
+  "w-full border-b border-[#ece4d6]/40 bg-transparent py-2 text-sm text-[#ece4d6] outline-none placeholder:text-[#ece4d6]/50 focus:border-[#ece4d6]"
+const SUBMIT_DARK =
+  "w-full bg-[#ece4d6] py-3.5 text-xs font-medium tracking-wide text-[#171717] hover:bg-white disabled:bg-[#ece4d6]/20 disabled:text-[#ece4d6]/40"
+
 type Field = { name: string; label: string; type?: string; autoComplete: string; placeholder?: string }
 
 // 로그인·가입·관리자 정하기 화면이 함께 쓰는 칸
@@ -17,6 +22,7 @@ export default function AccountForm({
   button,
   url,
   children,
+  dark = false,
 }: {
   title: string
   intro: ReactNode
@@ -24,6 +30,7 @@ export default function AccountForm({
   button: string
   url: string
   children?: ReactNode
+  dark?: boolean // 로그인 화면: 시작 화면과 같은 어두운 바탕 + 크림색
 }) {
   const [values, setValues] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
@@ -53,12 +60,12 @@ export default function AccountForm({
     }
   }
 
-  return (
-    <div className="mx-auto flex max-w-sm flex-col gap-8 py-16">
+  const body = (
+    <div className={`mx-auto flex max-w-sm flex-col gap-8 py-16 ${dark ? "px-5 text-[#ece4d6]" : ""}`}>
       <p className="font-logo text-3xl leading-none">TREND FASHION</p>
       <div className="flex flex-col gap-2">
         <h1 className="text-xl font-semibold">{title}</h1>
-        <p className="text-sm leading-relaxed text-neutral-500">{intro}</p>
+        <p className={`text-sm leading-relaxed ${dark ? "text-[#ece4d6]/70" : "text-neutral-500"}`}>{intro}</p>
       </div>
       <form
         onSubmit={(e) => {
@@ -68,7 +75,7 @@ export default function AccountForm({
         className="flex flex-col gap-5"
       >
         {fields.map((f) => (
-          <label key={f.name} className="flex flex-col gap-1 text-xs text-neutral-500">
+          <label key={f.name} className={`flex flex-col gap-1 text-xs ${dark ? "text-[#ece4d6]/70" : "text-neutral-500"}`}>
             {f.label}
             <input
               name={f.name}
@@ -78,16 +85,23 @@ export default function AccountForm({
               placeholder={f.placeholder}
               value={values[f.name] ?? ""}
               onChange={(e) => setValues({ ...values, [f.name]: e.target.value })}
-              className={`${FIELD} text-black`}
+              className={dark ? FIELD_DARK : `${FIELD} text-black`}
             />
           </label>
         ))}
-        <button type="submit" disabled={busy || fields.some((f) => !values[f.name]?.trim())} className={SUBMIT}>
+        <button type="submit" disabled={busy || fields.some((f) => !values[f.name]?.trim())} className={dark ? SUBMIT_DARK : SUBMIT}>
           {busy ? "잠시만요..." : button}
         </button>
-        {error && <p className="text-xs text-red-600">{error}</p>}
+        {error && <p className={`text-xs ${dark ? "text-red-400" : "text-red-600"}`}>{error}</p>}
       </form>
       {children}
+    </div>
+  )
+  if (!dark) return body
+  // 화면 전체를 어둡게 덮는다(공용 바탕·메뉴 자리는 건드리지 않는다). 시작 화면(z-100) 바로 아래.
+  return (
+    <div className="fixed inset-0 z-[90] overflow-y-auto" style={{ background: "#171717" }}>
+      {body}
     </div>
   )
 }
