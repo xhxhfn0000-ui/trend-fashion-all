@@ -10,6 +10,7 @@ import { applyComment } from '@/lib/brandComment'
 import { brandProducts } from '@/lib/brands'
 import { MAX_PICKED_BRANDS, brandKey } from '@/lib/brandTypes'
 import { kreamIdeas } from '@/lib/kreamIdeas'
+import { basicRecommend } from '@/lib/basicRecommend'
 import { isKream, musinsaLink } from '@/lib/productLink'
 import { ACC, getCatalog, type CatalogItem } from '@/lib/productCatalog'
 import { matchProducts, type MatchItem } from '@/lib/productMatch'
@@ -43,6 +44,8 @@ async function handleGET(request: NextRequest, user: SessionUser) {
   const userId = user.id
   const season = request.nextUrl.searchParams.get('season') ?? 'winter'
   const gender: Gender = request.nextUrl.searchParams.get('gender') === 'women' ? 'women' : 'men'
+  // mode=basic: AI를 부르지 않고 정해 둔 규칙으로 추천한다.
+  const basic = request.nextUrl.searchParams.get('mode') === 'basic'
 
   const idsOf = (name: string) => [...new Set((request.nextUrl.searchParams.get(name) ?? '').split(',').filter(Boolean))]
   const pickedIds = idsOf('sets')
@@ -101,7 +104,7 @@ async function handleGET(request: NextRequest, user: SessionUser) {
       pickedBrands.map((b) => {
         const items = allBrandItems.filter((i) => brandKey(i.brand) === brandKey(b.name))
         const comment = brandComments.find((c) => c.name === b.name)?.comment
-        return comment ? applyComment(b.name, comment, items) : items
+        return comment && !basic ? applyComment(b.name, comment, items) : items
       })
     )
   ).flat()
@@ -122,6 +125,62 @@ async function handleGET(request: NextRequest, user: SessionUser) {
   }
 
   try {
+    if (basic) {
+      // 모아 둔 제품만 읽는다. 새로 모으려면 AI가 필요해서 여기서는 모으지 않는다.
+      const rows = await prisma.catalogProduct.findMany({
+        where: { video: { gender } },
+        include: { video: true },
+        orderBy: { video: { publishedAt: 'desc' } },
+      })
+      const seasonal = rows.filter((r) => r.video.season === season || r.video.season === ACC)
+      const catalog = seasonal.length >= 100 ? seasonal : rows // 그 계절 목록이 거의 없으면 전부에서 고른다
+      const taste = await loadTaste(userId).catch((error) => {
+        console.error('취향 불러오기 실패:', (error as Error).message)
+        return null
+      })
+      const made = basicRecommend({
+        wardrobe,
+        explicit: pickedKeys,
+        picked,
+        sets,
+        season,
+        gender,
+        catalog,
+        brandItems,
+        brandNames: pickedBrands.map((b) => b.name),
+        channels: pickedAccounts.filter((a) => a.kind === 'youtube').map((a) => a.name),
+        ownedBrands: [...new Set(everything.flatMap((w) => w.brand ?? []))],
+        taste,
+      })
+      if (made.outfits.length === 0) {
+        return Response.json({ error: '조합할 옷이나 모아 둔 제품이 부족해요. 옷장에 옷을 더 넣거나 AI 추천을 받아 주세요.' }, { status: 400 })
+      }
+      const run = await prisma.recommendRun.create({ data: { userId, outfits: made.outfits.length }, select: { id: true } })
+      const notes = [
+        brandComments.length > 0 && '브랜드에 쓴 코멘트',
+        pickedAccounts.length > 0 && '고른 유튜버·인스타의 분위기',
+      ].filter(Boolean)
+      return Response.json({
+        style: { ...made, outfits: made.outfits.map((o) => ({ ...o, runId: run.id })), queries: [] },
+        groups: [],
+        catalogCount: catalog.length,
+        productNotice: notes.length ? `AI 없이 추천할 때 반영하지 못하는 것: ${notes.join(', ')}` : null,
+        basis: {
+          basic: true,
+          mode: all ? 'all' : 'picked',
+          setNames: usedSets.map((s) => s.name),
+          youtube: 0,
+          instagram: 0,
+          uploads: 0,
+          accountNames: pickedAccounts.filter((a) => a.kind === 'youtube').map((a) => a.name),
+          clothes: clothKeys.length,
+          brandNames: pickedBrands.map((b) => b.name),
+          reactions: taste?.text ? taste.count : 0,
+        },
+        items: wardrobe.map((i) => ({ id: i.key, brandName: i.brand, productName: i.name, category: i.category, color: i.color })),
+      })
+    }
+
     // 새로 추천할 실제 제품 목록. 실패해도 취향 분석은 보여준다.
     const ready = (list: string) =>
       getCatalog(gender, list).catch((error): CatalogItem[] => {
