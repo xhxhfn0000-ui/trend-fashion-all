@@ -157,6 +157,8 @@ function BrandRow({
 }) {
   const [editing, setEditing] = useState(false)
   const [url, setUrl] = useState("")
+  // 홈페이지를 잘 읽었다는 안내는 제품 수와 겹쳐서 숨긴다. 실패나 유튜브 안내는 그대로 보여준다.
+  const note = brand.note?.replace(/공식 홈페이지에서 \d+개를 읽었어요\./, "").trim()
 
   return (
     <li className="flex flex-col gap-2 border-t border-neutral-200 py-5">
@@ -164,7 +166,7 @@ function BrandRow({
         <h3 className="text-lg font-semibold leading-tight">
           {brand.name}
           <span className="ml-3 text-xs font-normal text-neutral-500">
-            제품 {brand.count}개{brand.siteCount > 0 && ` · 홈페이지 ${brand.siteCount}개`}
+            제품 {brand.count}개
           </span>
         </h3>
         <DeleteButton label={`${brand.name} 삭제`} onDelete={onDelete} />
@@ -172,7 +174,7 @@ function BrandRow({
       {busy ? (
         <p className="text-xs text-neutral-500">제품을 모으는 중... 1분쯤 걸릴 수 있어요.</p>
       ) : (
-        brand.note && <p className="text-xs leading-relaxed text-neutral-500">{brand.note}</p>
+        note && <p className="text-xs leading-relaxed text-neutral-500">{note}</p>
       )}
       <BrandComment key={brand.comment ?? ""} brand={brand} disabled={disabled} onSave={onComment} />
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs">

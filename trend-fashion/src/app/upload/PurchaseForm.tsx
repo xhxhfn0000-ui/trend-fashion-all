@@ -8,7 +8,7 @@ import { UNKNOWN_SOURCE, sourceLabel } from "@/lib/sources"
 const MAX_FILES = 6
 
 export const PURCHASE_HINT =
-  "어느 쇼핑몰이든 구매내역 화면을 캡처해서 올리면, 쇼핑몰과 브랜드·상품명·옷 사진을 읽어서 저장해요. 같은 옷은 두 번 저장되지 않아요."
+  "어느 쇼핑몰이든 구매내역 화면을 캡처해서 올리면, 쇼핑몰과 브랜드·상품명·옷 사진을 읽어서 저장해요."
 
 // 구매내역 캡처를 올리는 칸. PURCHASE와 REFERENCE 화면이 함께 쓴다.
 export default function PurchaseForm({ userId, onSaved }: { userId: string; onSaved: (newIds: string[]) => void }) {

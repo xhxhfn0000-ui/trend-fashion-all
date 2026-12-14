@@ -1,6 +1,5 @@
 "use client"
 
-import Link from "next/link"
 import { useEffect, useState } from "react"
 import type { PurchaseView } from "@/lib/productLink"
 import { sourceLabel } from "@/lib/sources"
@@ -107,28 +106,19 @@ export default function PurchaseList({
       {items?.length === 0 && <p className="text-sm text-neutral-500">아직 저장된 구매내역이 없어요.</p>}
       {items?.some((i) => !i.photoUrl) && (
         <p className="text-xs text-neutral-500">
-          사진이 없는 옷은 구매내역 캡처를 다시 올리면 사진이 붙어요. 같은 옷은 두 번 저장되지 않아요.
+          사진이 없는 옷은 구매내역 캡처를 다시 올리면 사진이 붙어요.
         </p>
       )}
 
-      {items && items.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-neutral-500">
-          <p>
-            <b>내 옷장에 넣기</b>를 누른 옷만{" "}
-            <Link href="/closet" className="underline">
-              내 옷장
-            </Link>
-            에 들어가고, CORE로 저장할 수 있어요.
-          </p>
-          {outside.length > 1 && (
-            <button
-              onClick={() => setInWardrobe(outside.map((i) => i.id), true)}
-              disabled={busyIds.length > 0}
-              className="border border-black px-3 py-1 text-black hover:bg-black hover:text-white disabled:opacity-50 pointer-coarse:min-h-10 pointer-coarse:min-w-10"
-            >
-              안 넣은 옷 {outside.length}벌 모두 넣기
-            </button>
-          )}
+      {items && outside.length > 1 && (
+        <div className="flex flex-wrap items-center justify-end gap-2 text-xs text-neutral-500">
+          <button
+            onClick={() => setInWardrobe(outside.map((i) => i.id), true)}
+            disabled={busyIds.length > 0}
+            className="border border-black px-3 py-1 text-black hover:bg-black hover:text-white disabled:opacity-50 pointer-coarse:min-h-10 pointer-coarse:min-w-10"
+          >
+            안 넣은 옷 {outside.length}벌 모두 넣기
+          </button>
         </div>
       )}
       {error && <p className="text-sm text-red-600">오류: {error}</p>}
