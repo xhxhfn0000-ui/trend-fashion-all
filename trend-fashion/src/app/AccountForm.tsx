@@ -8,7 +8,9 @@ export const SUBMIT =
   "w-full bg-black py-3.5 text-xs font-medium tracking-wide text-white hover:bg-neutral-700 disabled:bg-neutral-200 disabled:text-neutral-400"
 
 const FIELD_DARK =
-  "w-full border-b border-[#ece4d6]/40 bg-transparent py-2 text-sm text-[#ece4d6] outline-none placeholder:text-[#ece4d6]/50 focus:border-[#ece4d6]"
+  "w-full border-b border-[#ece4d6]/40 bg-transparent py-2 text-sm text-[#ece4d6] outline-none placeholder:text-[#ece4d6]/50 focus:border-[#ece4d6] " +
+  // 브라우저 자동완성이 칸을 노랗게 칠하는 것을 막는다(배경색 바뀜을 아주 늦춰서 안 보이게).
+  "[&:-webkit-autofill]:[transition:background-color_100000s_ease-out] [&:-webkit-autofill]:[-webkit-text-fill-color:#ece4d6] [&:-webkit-autofill]:[caret-color:#ece4d6]"
 const SUBMIT_DARK =
   "w-full bg-[#ece4d6] py-3.5 text-xs font-medium tracking-wide text-[#171717] hover:bg-white disabled:bg-[#ece4d6]/20 disabled:text-[#ece4d6]/40"
 
