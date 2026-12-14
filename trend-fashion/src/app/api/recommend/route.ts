@@ -14,7 +14,6 @@ import { isKream, musinsaLink } from '@/lib/productLink'
 import { ACC, getCatalog, type CatalogItem } from '@/lib/productCatalog'
 import { matchProducts, type MatchItem } from '@/lib/productMatch'
 import { GENDERS, seasonLabel, type Cloth, type Gender, type NeedView, type OutfitView, type ProductPick } from '@/lib/outfitView'
-import { searchTrendVideos } from '@/lib/youtube'
 import { GeminiError, ShownError } from '@/lib/gemini'
 import { KeyMissingError } from '@/lib/apiKeys'
 import { withUser } from '@/lib/withUser'
@@ -29,7 +28,7 @@ const BRAND_EXAMPLES = 14 // AI에게 보여줄 고른 브랜드의 제품 예 (
 
 // sets(고른 코디)·accounts(고른 유튜브·인스타)·brands(고른 브랜드)의 id와 clothes(고른 옷)의 key를 콤마로 받는다.
 // 고른 것만 보고 추천한다. 계정이나 브랜드만 골랐으면 새 제품만으로 만들고, 아무것도 안 골랐으면 등록한 것을 전부 본다.
-// → 코디와 새 아이템(Gemini) → 실제 제품 → 참고 영상
+// → 코디와 새 아이템(Gemini) → 실제 제품
 // 종류마다 브랜드가 골고루 섞이게 몇 개씩
 function brandExamples(items: MatchItem[]): MatchItem[] {
   const kinds = new Map<string, MatchItem[]>()
@@ -279,33 +278,9 @@ async function handleGET(request: NextRequest, user: SessionUser) {
     }))
     const style = { ...analysis, outfits, gaps }
 
-    // 영상은 참고용이라 실패해도 분석 결과는 보여준다.
-    const seen = new Set<string>()
-    const groups = []
-    for (const query of analysis.queries) {
-      let videos: Awaited<ReturnType<typeof searchTrendVideos>> = []
-      try {
-        videos = await searchTrendVideos(query, 4)
-      } catch (err) {
-        console.error('YouTube search failed', (err as Error).message)
-      }
-      const fresh = videos.filter((v) => !seen.has(v.id))
-      fresh.forEach((v) => seen.add(v.id))
-      groups.push({
-        query,
-        videos: fresh.map((v) => ({
-          id: v.id,
-          title: v.title,
-          channelTitle: v.channelTitle,
-          thumbnailUrl: v.thumbnailUrl,
-          url: `https://www.youtube.com/watch?v=${v.id}`,
-        })),
-      })
-    }
-
     return Response.json({
       style,
-      groups,
+      groups: [], // 참고 영상은 뺐다. 이미 열려 있는 이전 화면이 깨지지 않게 빈 값을 남긴다.
       catalogCount: catalog.length,
       productNotice,
       basis: {
