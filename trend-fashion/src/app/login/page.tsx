@@ -9,6 +9,19 @@ import Intro from "../Intro"
 export default function LoginPage() {
   const router = useRouter()
 
+  // 로그인이 남아 있으면(30일) 다시 들어와도 바로 옷장으로 간다.
+  useEffect(() => {
+    let ignore = false
+    fetch("/api/auth/me")
+      .then((res) => {
+        if (!ignore && res.ok) router.replace("/closet")
+      })
+      .catch(() => {})
+    return () => {
+      ignore = true
+    }
+  }, [router])
+
   // 관리자 계정을 아직 안 정했으면 그 화면부터 연다.
   useEffect(() => {
     let ignore = false
