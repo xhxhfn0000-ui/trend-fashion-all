@@ -98,7 +98,7 @@ export default function OutfitCard({
 
       <div className="mt-8 flex flex-col">
         {outfit.items.length > 0 && (
-          <Row label="MY ITEMS" ko="내 옷" count={outfit.items.length}>
+          <Row label="MY ITEMS" count={outfit.items.length}>
             <ul className="grid grid-cols-3 gap-3 sm:gap-4 xl:grid-cols-5">
               {outfit.items.map((c) => (
                 <ClothCard key={c.key} cloth={c} />
@@ -107,7 +107,7 @@ export default function OutfitCard({
           </Row>
         )}
         {outfit.adds.length > 0 && (
-          <Row label="NEW" ko="함께 입을 새 제품" count={outfit.adds.length}>
+          <Row label="NEW" count={outfit.adds.length}>
             <div className="flex flex-col gap-8">
               {outfit.adds.map((need) => (
                 <NeedProducts key={need.item} need={need} />
@@ -116,7 +116,7 @@ export default function OutfitCard({
           </Row>
         )}
         {accs.length > 0 && (
-          <Row label="ACC" ko="액세서리" count={accs.length}>
+          <Row label="ACC" count={accs.length}>
             <div className="flex flex-col gap-8">
               {accs.map((need) => (
                 <NeedProducts key={need.item} need={need} />
@@ -130,7 +130,7 @@ export default function OutfitCard({
 }
 
 // 왼쪽에 이름, 오른쪽에 내용이 있는 한 칸
-function Row({ label, ko, count, children }: { label: string; ko: string; count: number; children: ReactNode }) {
+function Row({ label, count, children }: { label: string; count: number; children: ReactNode }) {
   return (
     <section className="grid gap-4 border-t border-neutral-300 py-7 lg:grid-cols-[8.5rem_1fr]">
       <div className="flex items-baseline gap-2 lg:flex-col lg:gap-1">
@@ -138,7 +138,6 @@ function Row({ label, ko, count, children }: { label: string; ko: string; count:
           {label}
           <sup className="ml-1 text-[11px] font-normal">{count}</sup>
         </h4>
-        <span className="text-xs text-neutral-500">{ko}</span>
       </div>
       <div className="min-w-0">{children}</div>
     </section>
@@ -151,14 +150,14 @@ export function NeedProducts({ need, hideTitle = false }: { need: NeedView; hide
   const mineNames = need.myBrands ?? []
   const kream = need.products.filter((p) => (p.kream || isKream(p.url)) && !p.mine)
   const rest = need.products.filter((p) => !p.kream && !isKream(p.url) && !p.mine)
-  const groups: { label: string | null; ko: string; products: ProductPick[] }[] = [
+  const groups: { label: string | null; products: ProductPick[] }[] = [
     ...(mineNames.length > 0
-      ? [{ label: "MY BRAND", ko: "고른 브랜드 안에서", products: need.products.filter((p) => p.mine) }]
+      ? [{ label: "MY BRAND", products: need.products.filter((p) => p.mine) }]
       : []),
     mineNames.length > 0 || kream.length > 0
-      ? { label: "OTHER", ko: mineNames.length > 0 ? "다른 브랜드에서" : "영상에서 모은 제품", products: rest }
-      : { label: null, ko: "", products: rest },
-    ...(kream.length > 0 ? [{ label: "KREAM", ko: "크림에서 찾아볼 만한 것", products: kream }] : []),
+      ? { label: "OTHER", products: rest }
+      : { label: null, products: rest },
+    ...(kream.length > 0 ? [{ label: "KREAM", products: kream }] : []),
   ]
   return (
     <div className="flex flex-col gap-3">
@@ -179,7 +178,7 @@ export function NeedProducts({ need, hideTitle = false }: { need: NeedView; hide
         <div key={g.label ?? "all"} className="flex flex-col gap-2">
           {g.label && (
             <p className="text-[11px] font-semibold tracking-wide">
-              {g.label} <span className="ml-1 font-normal text-neutral-500">{g.ko}</span>
+              {g.label}
             </p>
           )}
           {g.products.length > 0 ? (

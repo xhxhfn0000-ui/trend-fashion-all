@@ -17,14 +17,6 @@ import { GENDERS, SEASONS, seasonLabel, type NeedView, type OutfitView } from "@
 
 type UserOption = { id: string; email: string; name: string | null }
 
-type Video = {
-  id: string
-  title: string
-  channelTitle: string
-  thumbnailUrl: string
-  url: string
-}
-
 type Basis = {
   mode?: "all" | "picked"
   setNames: string[]
@@ -49,7 +41,6 @@ type Result = {
   catalogCount: number
   productNotice: string | null // 새 제품을 찾지 못한 이유
   shownFor: { userId: string; season: string; gender: string; at: string } // 결과를 받은 조건과 시각
-  groups: { query: string; videos: Video[] }[]
   items: { id: string; brandName: string | null; productName: string; category: string | null; color: string | null }[]
 }
 
@@ -127,40 +118,6 @@ async function fetchAccounts(userId: string): Promise<Account[]> {
   } catch {
     return []
   }
-}
-
-function basisText(basis: Basis | undefined, clothes: number): string {
-  const text = sourceText(basis, clothes)
-  return basis?.reactions ? `${text} · 내 반응 ${basis.reactions}개 반영` : text
-}
-
-function sourceText(basis: Basis | undefined, clothes: number): string {
-  if (!basis?.mode) return `${clothes}벌을 보고 분석했어요 (예전 방식의 추천)`
-  if (basis.mode === "picked") {
-    const names = basis.accountNames ?? []
-    const by = names.length > 0 ? `${names.join(", ")}의 스타일` : ""
-    if (basis.clothes !== undefined) {
-      const more = basis.setNames.length - 1
-      const parts = [
-        more >= 0 && `고른 코디 “${basis.setNames[0]}”${more > 0 ? ` 외 ${more}개` : ""}`,
-        basis.clothes > 0 && `고른 옷 ${basis.clothes}벌`,
-        by,
-        basis.brandNames?.length && `브랜드(${basis.brandNames.join(", ")})`,
-      ].filter(Boolean)
-      return `${parts.join(", ")}${basis.brandNames?.length ? "를" : "만"} 보고 ${clothes === 0 ? "새 제품으로만 " : ""}추천했어요`
-    }
-    if (basis.setNames.length === 0) return `가진 옷 ${clothes}벌과 ${by}을 보고 분석했어요`
-    const more = basis.setNames.length - 1
-    return `고른 코디 “${basis.setNames[0]}”${more > 0 ? ` 외 ${more}개` : ""}의 옷 ${clothes}벌${by ? `과 ${by}을` : "만"} 보고 분석했어요`
-  }
-  const parts = [
-    `가진 옷 ${clothes}벌`,
-    basis.setNames.length > 0 && `코디 세트 ${basis.setNames.length}개`,
-    basis.uploads > 0 && `올린 코디 ${basis.uploads}개`,
-    basis.youtube > 0 && `유튜브 ${basis.youtube}개`,
-    basis.instagram > 0 && `인스타 ${basis.instagram}개`,
-  ].filter(Boolean)
-  return `등록한 것 전부(${parts.join(", ")})를 보고 분석했어요`
 }
 
 // 이미 저장한 코디: 코디 → 저장 기록 id
@@ -469,20 +426,6 @@ export default function RecommendPage() {
                 </span>
               ))}
             </div>
-            <details className="text-xs text-neutral-500">
-              <summary className="cursor-pointer">{basisText(result.basis, result.items.length)}</summary>
-              {result.items.length === 0 && <p className="mt-2">내 옷은 쓰지 않았어요.</p>}
-              <ul className="mt-2 flex flex-col gap-0.5">
-                {result.items.map((i) => (
-                  <li key={i.id}>
-                    {i.brandName && `${i.brandName} · `}
-                    {i.productName}
-                    {i.category && ` · ${i.category}`}
-                    {i.color && ` · ${i.color}`}
-                  </li>
-                ))}
-              </ul>
-            </details>
           </section>
 
           {result.style.outfits.length > 0 && (
@@ -501,10 +444,6 @@ export default function RecommendPage() {
                   </a>
                 ))}
               </nav>
-              <p className="text-xs leading-relaxed text-neutral-500">
-                좋아요·싫어요·저장을 누를수록 다음 추천이 내 취향에 맞춰져요. 저장한 코디는 SAVED에 보관돼요. 새 제품은 유튜브 영상 {result.catalogCount > 0 ? `속 제품 ${result.catalogCount}개` : "목록"}
-                에서 골랐고, 영상 제작자의 수익 링크나 광고일 수 있어요. 가격과 재고는 상품 화면에서 확인해 주세요.
-              </p>
               <ul className="mt-6 flex flex-col gap-14 lg:gap-24">
                 {result.style.outfits.map((o, n) => (
                   <OutfitCard
@@ -525,7 +464,6 @@ export default function RecommendPage() {
               <h2 className="text-2xl font-semibold tracking-wide">
                 ADD TO CLOSET<sup className="ml-1 text-xs font-normal">{result.style.gaps.length}</sup>
               </h2>
-              <p className="text-xs text-neutral-500">내 코디에 추가하면 좋은 아이템</p>
               <ul className="flex flex-col">
                 {result.style.gaps.map((g) => (
                   <li key={g.item} className="flex flex-col gap-2 border-t border-neutral-300 py-7">
@@ -541,30 +479,6 @@ export default function RecommendPage() {
             </section>
           )}
 
-          {result.groups.some((g) => g.videos.length > 0) && (
-            <h2 className="border-t-4 border-black pt-5 text-2xl font-semibold tracking-wide">REFERENCE VIDEO</h2>
-          )}
-          {result.groups.map((g) => (
-            <section key={g.query} className="flex flex-col gap-3">
-              <h3 className="text-sm text-neutral-500">“{g.query}”</h3>
-              <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {g.videos.map((v) => (
-                  <li key={v.id} className="overflow-hidden border border-neutral-200 bg-white">
-                    <a href={v.url} target="_blank" rel="noopener noreferrer" className="block">
-                      {v.thumbnailUrl && (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={v.thumbnailUrl} alt={v.title} className="aspect-video w-full object-cover" />
-                      )}
-                      <div className="flex flex-col gap-1 p-3">
-                        <span className="line-clamp-2 text-sm font-medium">{v.title}</span>
-                        <span className="text-xs text-neutral-500">{v.channelTitle}</span>
-                      </div>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
         </ReactionsProvider>
       )}
     </div>
