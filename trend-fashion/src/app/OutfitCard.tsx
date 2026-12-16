@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, type ReactNode } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import { BrandSaveButton } from "./BrandSave"
 import ClothPhoto from "./ClothPhoto"
 import { OutfitReactions, ProductReactions, WornButton, useOpened } from "./Reactions"
@@ -28,6 +28,17 @@ export default function OutfitCard({
 }) {
   const [savedId, setSavedId] = useState(initialSavedId)
   const [busy, setBusy] = useState(false)
+  // 휴대폰에서는 첫 코디만 펼쳐 두고 나머지는 접어 둔다. 넓은 화면(lg)에서는 항상 펼쳐 보인다.
+  const [open, setOpen] = useState(index === 0)
+  // 위쪽 코디 목록에서 이 코디를 누르면 접혀 있어도 펼친다.
+  useEffect(() => {
+    if (index === undefined) return
+    const openIfMine = () => {
+      if (window.location.hash === `#look-${index + 1}`) setOpen(true)
+    }
+    window.addEventListener("hashchange", openIfMine)
+    return () => window.removeEventListener("hashchange", openIfMine)
+  }, [index])
   const [error, setError] = useState<string | null>(null)
   const accs = outfit.accs ?? []
 
@@ -71,7 +82,28 @@ export default function OutfitCard({
             )}
             {outfit.isTry && <span className="border border-black px-2 py-0.5 text-[11px] font-normal">새로운 시도</span>}
           </p>
-          <h3 className="text-2xl font-semibold leading-tight md:text-3xl">{outfit.title}</h3>
+          <h3 className="text-xl font-semibold leading-tight md:text-3xl lg:text-3xl">
+            <button
+              type="button"
+              onClick={() => setOpen(!open)}
+              aria-expanded={open}
+              className="flex items-start gap-2 text-left lg:pointer-events-none"
+            >
+              <span>{outfit.title}</span>
+              <svg viewBox="0 0 24 24" className={`mt-1.5 size-4 shrink-0 transition-transform lg:hidden ${open ? "rotate-180" : ""}`} fill="none" aria-hidden="true">
+                <path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="1.8" />
+              </svg>
+            </button>
+          </h3>
+          {!open && outfit.items.length > 0 && (
+            <ul className="mt-1 flex gap-1.5 lg:hidden" aria-hidden="true">
+              {outfit.items.slice(0, 5).map((c) => (
+                <li key={c.key} className="w-12">
+                  <ClothPhoto url={c.photoUrl} name={c.name} />
+                </li>
+              ))}
+            </ul>
+          )}
           {note && <span className="text-xs text-neutral-500">{note}</span>}
         </div>
         <button
@@ -90,16 +122,17 @@ export default function OutfitCard({
         </button>
       </div>
       {error && <p className="mt-2 text-xs text-red-600">오류: {error}</p>}
+      <div className={open ? "" : "hidden lg:block"}>
       <p className="mt-4 max-w-3xl text-[15px] leading-relaxed text-neutral-800">{outfit.tip}</p>
       <div className="mt-4">
         {/* 입었는지는 나중에 다시 보는 SAVED에서 묻는다. */}
         {index !== undefined ? <OutfitReactions outfit={outfit} /> : <WornButton outfit={outfit} />}
       </div>
 
-      <div className="mt-8 flex flex-col">
+      <div className="mt-6 flex flex-col lg:mt-8">
         {outfit.items.length > 0 && (
           <Row label="MY ITEMS" count={outfit.items.length}>
-            <ul className="grid grid-cols-3 gap-3 sm:gap-4 xl:grid-cols-5">
+            <ul className="grid grid-cols-3 gap-2 sm:gap-4 xl:grid-cols-5">
               {outfit.items.map((c) => (
                 <ClothCard key={c.key} cloth={c} />
               ))}
@@ -125,6 +158,7 @@ export default function OutfitCard({
           </Row>
         )}
       </div>
+      </div>
     </li>
   )
 }
@@ -132,7 +166,7 @@ export default function OutfitCard({
 // 왼쪽에 이름, 오른쪽에 내용이 있는 한 칸
 function Row({ label, count, children }: { label: string; count: number; children: ReactNode }) {
   return (
-    <section className="grid gap-4 border-t border-neutral-300 py-7 lg:grid-cols-[8.5rem_1fr]">
+    <section className="grid gap-4 border-t border-neutral-300 py-5 lg:py-7 lg:grid-cols-[8.5rem_1fr]">
       <div className="flex items-baseline gap-2 lg:flex-col lg:gap-1">
         <h4 className="text-base font-semibold tracking-wide">
           {label}
@@ -182,7 +216,7 @@ export function NeedProducts({ need, hideTitle = false }: { need: NeedView; hide
             </p>
           )}
           {g.products.length > 0 ? (
-            <ul className="flex snap-x gap-3 overflow-x-auto pb-2 sm:grid sm:grid-cols-2 sm:overflow-visible sm:pb-0 xl:grid-cols-3">
+            <ul className="flex flex-col gap-2 sm:grid sm:grid-cols-2 sm:gap-3 xl:grid-cols-3">
               {g.products.map((p) => (
                 <ProductCard key={p.id} product={p} need={need} />
               ))}
@@ -221,7 +255,7 @@ function ProductCard({ product: p, need }: { product: ProductPick; need: NeedVie
   const idea = p.id.startsWith("kream:") // AI가 떠올린 크림 후보
   const kream = p.kream || isKream(p.url) // 크림 제품은 검색도 크림에서 한다
   return (
-    <li className="flex w-[78%] shrink-0 snap-start flex-col bg-neutral-100 p-5 sm:w-auto">
+    <li className="flex flex-col bg-neutral-100 p-4 sm:p-5">
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
           <span className="text-lg font-semibold leading-tight">{p.brand}</span>
@@ -240,14 +274,14 @@ function ProductCard({ product: p, need }: { product: ProductPick; need: NeedVie
       {p.unsure && (
         <p className="mt-2 text-[11px] leading-snug text-neutral-500">상품명만으로는 내 코멘트에 맞는지 알 수 없어요. 사진을 확인해 주세요.</p>
       )}
-      {p.why && <p className="mt-3 text-[13px] leading-relaxed text-neutral-600">{p.why}</p>}
-      <div className="mt-auto flex flex-col gap-2 pt-4">
+      {p.why && <p className="mt-1.5 line-clamp-1 text-[13px] leading-relaxed text-neutral-600 sm:mt-3 sm:line-clamp-none">{p.why}</p>}
+      <div className="mt-auto flex flex-col gap-2 pt-3 sm:pt-4">
         <a
           href={p.url}
           target="_blank"
           rel="noopener noreferrer"
           onClick={() => opened(p, need)}
-          className="bg-black py-2.5 text-center text-xs font-medium text-white hover:bg-neutral-700"
+          className="bg-black py-2 text-center text-xs font-medium text-white hover:bg-neutral-700 sm:py-2.5"
         >
           {idea ? "크림에서 찾기" : isListLink(p.url) ? "브랜드·모음 보기" : "상품 보기"}
         </a>

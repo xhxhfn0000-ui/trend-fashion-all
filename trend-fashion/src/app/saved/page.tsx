@@ -69,7 +69,7 @@ export default function SavedPage() {
       )}
       {outfits && outfits.length > 0 && (
         <ReactionsProvider userId={userId}>
-          <ul className="flex flex-col gap-14 lg:gap-24">
+          <ul className="flex flex-col gap-8 lg:gap-24">
             {outfits.map((s) => (
               <OutfitCard
                 key={s.id}
