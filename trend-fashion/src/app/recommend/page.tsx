@@ -444,7 +444,7 @@ export default function RecommendPage() {
                   </a>
                 ))}
               </nav>
-              <ul className="mt-6 flex flex-col gap-14 lg:gap-24">
+              <ul className="mt-6 flex flex-col gap-8 lg:gap-24">
                 {result.style.outfits.map((o, n) => (
                   <OutfitCard
                     key={`${result.shownFor.at}-${o.title}-${savedIds[outfitKey(o)] ?? ""}`}
